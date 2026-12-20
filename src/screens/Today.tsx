@@ -1,0 +1,228 @@
+import { useMemo, useRef, useState } from 'react'
+import { useGame } from '../App'
+import { backend, compressImage } from '../backend'
+import { dayLabel, shortDate, today, weekStart, weekdayShort } from '../dates'
+import { effectiveStatus, fmt, markableDays, scoreWeek, tasksForDay } from '../game'
+import type { Completion, Task } from '../types'
+import { Avatar, Progress, Sheet, StatusChip } from '../ui'
+
+export default function Today() {
+  const { data, me, partner, act } = useGame()
+  const days = markableDays()
+  const [date, setDate] = useState(today())
+  const [checkin, setCheckin] = useState<Task | null>(null)
+  const [detail, setDetail] = useState<Completion | null>(null)
+  const hours = data.settings.auto_confirm_hours
+  const goal = data.settings.weekly_goal
+
+  const monday = weekStart(date)
+  const my = scoreWeek(data, me.id, monday)
+  const their = partner ? scoreWeek(data, partner.id, monday) : null
+  const fixed = tasksForDay(data, me.id, date)
+  const bonusTasks = data.tasks.filter((t) => t.kind === 'bonus' && t.active).sort((a, b) => a.sort - b.sort)
+  const isOff = data.days_off.some((o) => o.user_id === me.id && o.date === date)
+  const month = date.slice(0, 7)
+  const offsThisMonth = data.days_off.filter((o) => o.user_id === me.id && o.date.slice(0, 7) === month).length
+  const offsLeft = data.settings.days_off_per_month - offsThisMonth
+
+  const dailyLeft = fixed.filter((f) => f.task.frequency === 'daily' && !f.dayCompletions.length).length
+  const remove = (c: Completion) => act(() => backend.remove('completions', c.id), 'Registro desfeito')
+
+  const toggleOff = () => {
+    const off = data.days_off.find((o) => o.user_id === me.id && o.date === date)
+    if (off) return act(() => backend.remove('days_off', off.id), 'Folga cancelada')
+    if (offsLeft <= 0) return act(async () => { throw new Error(`Você já usou as ${data.settings.days_off_per_month} folgas deste mês.`) })
+    if (!confirm(`Usar uma folga em ${dayLabel(date).toLowerCase()}? As tarefas diárias desse dia saem da sua meta. Restam ${offsLeft}.`)) return
+    return act(() => backend.insert('days_off', { user_id: me.id, date }), 'Folga registrada 😴')
+  }
+
+  return (
+    <div className="page">
+      <header className="hello">
+        <Avatar p={me} size={48} />
+        <div>
+          <h1>Olá, {me.display_name}!</h1>
+          <p className="muted">
+            {dailyLeft > 0 && date === today() ? `Faltam ${dailyLeft} tarefa${dailyLeft > 1 ? 's' : ''} diária${dailyLeft > 1 ? 's' : ''} antes de dormir` : 'Bora pontuar!'}
+          </p>
+        </div>
+      </header>
+
+      <section className="card week-card">
+        <div className="week-row">
+          <span>🏠 Casa da semana</span>
+          <b>{Math.floor(my.casa)}/{goal}</b>
+        </div>
+        <Progress value={my.pct} color={me.color} height={14} />
+        <div className="week-row small">
+          <span>⭐ Bônus da semana</span>
+          <b>{fmt(my.bonus)}{my.pct < 1 && my.bonusRaw > 0 ? <span className="muted"> de {fmt(my.bonusRaw)}</span> : null}</b>
+        </div>
+        {my.pct < 1 && my.bonusRaw > 0 && <p className="hint">Seus bônus valem {Math.floor(my.pct * 100)}% porque a meta da casa ainda não está completa.</p>}
+        {partner && their && (
+          <div className="partner-row">
+            <Avatar p={partner} size={26} />
+            <Progress value={their.pct} color={partner.color} height={8} />
+            <span className="small">{Math.floor(their.casa)}</span>
+          </div>
+        )}
+      </section>
+
+      <div className="day-chips">
+        {days.map((d) => (
+          <button key={d} className={`day-chip ${d === date ? 'active' : ''} ${weekStart(d) !== weekStart(today()) ? 'prev' : ''}`} onClick={() => setDate(d)}>
+            <span>{weekdayShort(d)}</span>
+            <b>{shortDate(d).split('/')[0]}</b>
+          </button>
+        ))}
+      </div>
+      {date !== today() && <p className="hint center">Marcando para {dayLabel(date).toLowerCase()} ({shortDate(date)}) — fica registrado como retroativo.</p>}
+
+      {isOff && (
+        <div className="card off-banner">
+          😴 Dia de folga: as tarefas diárias de {dayLabel(date).toLowerCase()} não contam na meta.
+        </div>
+      )}
+
+      <h2 className="section-title">Minhas tarefas</h2>
+      <div className="list">
+        {fixed.map(({ task, planned, weekCount, dayCompletions }) => {
+          const isDaily = task.frequency === 'daily'
+          const doneToday = dayCompletions.length > 0
+          const full = !isDaily && weekCount >= planned
+          const disabled = (isDaily && (doneToday || isOff)) || full
+          return (
+            <div key={task.id} className={`task ${(isDaily && doneToday) || full ? 'done' : ''}`}>
+              <span className="task-emoji">{task.emoji}</span>
+              <div className="task-body">
+                <div className="task-title">{task.title}</div>
+                <div className="task-meta">
+                  {isDaily ? 'todo dia' : task.frequency === 'biweekly' ? 'quinzenal' : `${weekCount}/${planned} na semana`} · {fmt(Number(task.points))} pts
+                </div>
+                {dayCompletions.map((c) => (
+                  <button key={c.id} className="done-pill" onClick={() => setDetail(c)}>
+                    {c.photo_url ? '📷 ' : ''}feito <StatusChip status={effectiveStatus(c, hours)} />
+                  </button>
+                ))}
+              </div>
+              <button className={`check ${(isDaily && doneToday) || full ? 'checked' : ''}`} disabled={disabled} onClick={() => setCheckin(task)} aria-label="Marcar como feito">
+                {(isDaily && doneToday) || full ? '✓' : isDaily ? '' : '+1'}
+              </button>
+            </div>
+          )
+        })}
+        {!fixed.length && <p className="muted center">Nenhuma tarefa fixa cadastrada ainda.</p>}
+      </div>
+
+      <h2 className="section-title">Bônus ⭐ <span className="muted small">(contam para o prêmio do mês)</span></h2>
+      <div className="list">
+        {bonusTasks.map((task) => {
+          const mineToday = data.completions.filter((c) => c.task_id === task.id && c.user_id === me.id && c.done_date === date)
+          const full = mineToday.length >= task.daily_limit
+          return (
+            <div key={task.id} className={`task bonus ${full ? 'done' : ''}`}>
+              <span className="task-emoji">{task.emoji}</span>
+              <div className="task-body">
+                <div className="task-title">{task.title}</div>
+                <div className="task-meta">+{fmt(Number(task.points))} ⭐ · até {task.daily_limit}x por dia</div>
+                {mineToday.map((c) => (
+                  <button key={c.id} className="done-pill" onClick={() => setDetail(c)}>
+                    {c.photo_url ? '📷 ' : ''}feito <StatusChip status={effectiveStatus(c, hours)} />
+                  </button>
+                ))}
+              </div>
+              <button className={`check star ${full ? 'checked' : ''}`} disabled={full} onClick={() => setCheckin(task)} aria-label="Marcar bônus">
+                {full ? '✓' : '⭐'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
+      <button className="btn btn-ghost btn-block off-btn" onClick={toggleOff}>
+        {isOff ? 'Cancelar folga deste dia' : `😴 Usar folga neste dia (restam ${Math.max(0, offsLeft)} no mês)`}
+      </button>
+
+      <CheckinSheet task={checkin} date={date} onClose={() => setCheckin(null)} />
+      <Sheet open={!!detail} onClose={() => setDetail(null)} title="Registro">
+        {detail && (
+          <CompletionDetail
+            c={detail}
+            onUndo={async () => {
+              if (await remove(detail)) setDetail(null)
+            }}
+          />
+        )}
+      </Sheet>
+    </div>
+  )
+}
+
+function CheckinSheet({ task, date, onClose }: { task: Task | null; date: string; onClose: () => void }) {
+  const { me, act } = useGame()
+  const [note, setNote] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [busy, setBusy] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
+
+  const close = () => {
+    setNote('')
+    setPhoto(null)
+    onClose()
+  }
+
+  const save = async () => {
+    if (!task) return
+    setBusy(true)
+    const ok = await act(async () => {
+      let photo_url: string | null = null
+      if (photo) photo_url = await backend.uploadPhoto(await compressImage(photo, backend.mode === 'demo' ? 600 : 1000))
+      await backend.insert('completions', {
+        task_id: task.id,
+        user_id: me.id,
+        done_date: date,
+        note: note.trim() || null,
+        photo_url,
+        status: 'pending',
+      })
+    }, task.kind === 'bonus' ? `+${fmt(Number(task.points))} ⭐` : 'Feito! ✅')
+    setBusy(false)
+    if (ok) close()
+  }
+
+  return (
+    <Sheet open={!!task} onClose={close} title={task ? `${task.emoji} ${task.title}` : ''}>
+      <p className="muted center">{dayLabel(date)}</p>
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+      {preview ? (
+        <div className="photo-preview">
+          <img src={preview} alt="" />
+          <button className="btn btn-ghost" onClick={() => setPhoto(null)}>Remover foto</button>
+        </div>
+      ) : (
+        <button className="btn btn-ghost btn-block" onClick={() => fileRef.current?.click()}>📷 Foto de check-in (opcional)</button>
+      )}
+      <textarea placeholder="Observação (opcional)" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+      <button className="btn btn-primary btn-block btn-big" disabled={busy} onClick={save}>
+        {busy ? 'Salvando…' : 'Concluir ✅'}
+      </button>
+    </Sheet>
+  )
+}
+
+export function CompletionDetail({ c, onUndo }: { c: Completion; onUndo?: () => void }) {
+  const { data } = useGame()
+  const task = data.tasks.find((t) => t.id === c.task_id)
+  const status = effectiveStatus(c, data.settings.auto_confirm_hours)
+  return (
+    <div className="detail">
+      <p className="detail-title">{task?.emoji} {task?.title}</p>
+      <p className="muted">{dayLabel(c.done_date)} · <StatusChip status={status} /></p>
+      {c.photo_url && <img className="detail-photo" src={c.photo_url} alt="Foto do check-in" />}
+      {c.note && <p>📝 {c.note}</p>}
+      {status === 'contested' && c.contest_reason && <p className="error">Motivo da contestação: {c.contest_reason}</p>}
+      {onUndo && <button className="btn btn-danger btn-block" onClick={onUndo}>Desfazer este registro</button>}
+    </div>
+  )
+}

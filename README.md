@@ -1,0 +1,62 @@
+# Home Play 🦡🐿️
+
+Jogo da casa para o Rafael e a Wendy: cada um tem suas tarefas fixas (meta de **100 pontos por semana**),
+tarefas bônus ⭐ que decidem quem ganha o mês, e o vencedor usa o cartão.
+
+Web app feito para celular (pode ser instalado na tela inicial).
+
+## Regras do jogo
+
+- 🏠 **Tarefas fixas**: cada um tem as suas. Numa semana normal elas somam 100 pontos.
+  Na semana do banheiro (quinzenal) o total previsto passa de 100 e o app ajusta proporcionalmente; a meta continua 100.
+- 📅 A semana vai de segunda a domingo. Tarefas diárias precisam ser feitas no dia; se esquecer de **marcar**,
+  dá para marcar retroativamente até o fim da semana (na segunda ainda dá para marcar a semana anterior).
+  O parceiro vê que foi “marcado depois”.
+- ⭐ **Bônus** (ler, estudar, treinar): 1 ponto, 1 vez por dia. Valem na proporção da meta da casa:
+  fez 80% da casa na semana → os bônus da semana valem 80%.
+- 🏆 Quem tiver mais ⭐ no mês ganha. Empate: dividem o prêmio. A semana conta para o mês em que termina.
+- ✓ Cada registro pode ser **contestado** pelo parceiro em até 24h (com motivo). Sem resposta, confirma sozinho.
+  Registro contestado não conta até ser aceito.
+- 📷 Foto de check-in opcional em qualquer tarefa.
+- 😴 2 folgas por mês para cada um: as tarefas diárias daquele dia saem da meta.
+- 🛠️ O login **admin** altera tudo: jogadores, tarefas, pontos, registros e regras.
+
+## Como colocar no ar (uma vez só)
+
+### 1. Banco de dados (Supabase, grátis)
+1. Crie uma conta em https://supabase.com e um projeto novo (região São Paulo).
+2. Menu **SQL Editor** → cole todo o arquivo [`supabase/schema.sql`](supabase/schema.sql) → **Run**.
+3. Menu **Authentication → Sign In / Providers → Email**: desligue **Confirm email** e salve.
+   (Os logins usam e-mails internos do tipo `rafael@homeplay.app`, que não recebem e-mail.)
+4. Menu **Authentication → Users → Add user → Create new user**:
+   e-mail `admin@homeplay.app`, uma senha forte, marque **Auto Confirm User**.
+5. Menu **Project Settings → API** (ou **Data API / API Keys**): copie a **Project URL** e a chave **anon / publishable**.
+
+### 2. Site (Vercel, grátis)
+1. Entre em https://vercel.com com sua conta do GitHub → **Add New → Project** → escolha `home_play`.
+2. Em **Environment Variables** adicione:
+   - `VITE_SUPABASE_URL` = Project URL
+   - `VITE_SUPABASE_ANON_KEY` = chave anon / publishable
+3. **Deploy**. O endereço gerado (ex.: `home-play.vercel.app`) é o do jogo.
+
+### 3. Primeiro acesso
+1. Abra o site e entre com usuário **admin** e a senha do passo 1.4.
+2. **Admin → Jogadores → Criar login de jogador**: crie `rafael` (🦡) e `wendy` (🐿️).
+3. **Admin → Tarefas → Carregar tarefas combinadas**.
+4. Cada um entra no próprio celular e instala na tela inicial
+   (iPhone: Safari → Compartilhar → Adicionar à Tela de Início; Android: Chrome → ⋮ → Instalar app).
+
+## Desenvolvimento
+
+```bash
+npm install
+npm run dev
+```
+
+Sem as variáveis do Supabase, o app roda em **modo demo** (dados só no navegador),
+com os usuários `admin`, `rafael` e `wendy`, senha `1234`.
+
+## Próximas etapas
+- Mudanças de regras/tarefas aprovadas pelos dois antes de valer (só na semana seguinte)
+- Conquistas e medalhas
+- Notificações no celular
