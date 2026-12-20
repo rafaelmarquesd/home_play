@@ -30,7 +30,12 @@ Web app feito para celular (pode ser instalado na tela inicial).
    (Os logins usam e-mails internos do tipo `rafael@homeplay.app`, que não recebem e-mail.)
 4. Menu **Authentication → Users → Add user → Create new user**:
    e-mail `admin@homeplay.app`, uma senha forte, marque **Auto Confirm User**.
-5. Menu **Project Settings → API** (ou **Data API / API Keys**): copie a **Project URL** e a chave **anon / publishable**.
+5. Pegue os dois dados que o site precisa:
+   - **URL do projeto**: menu **Integrations → Data API**, campo **API URL**. Copie só o começo, **sem** `/rest/v1/`
+     (fica assim: `https://xxxxxxxx.supabase.co`).
+   - **Chave pública**: menu **Project Settings → API Keys**, seção **Publishable key**, botão de copiar
+     (começa com `sb_publishable_`).
+   - ⚠️ Nunca use a **Secret key** (`sb_secret_...`) no site: ela dá acesso total ao banco.
 
 ### 2. Site (GitHub Pages)
 O site é publicado sozinho a cada envio para o `main` (arquivo `.github/workflows/deploy.yml`).
@@ -40,8 +45,8 @@ O site é publicado sozinho a cada envio para o `main` (arquivo `.github/workflo
    (Não há senhas no código: a chave anon do Supabase é feita para ficar no navegador, e a proteção dos dados está nas regras do banco.)
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. **Settings → Secrets and variables → Actions → aba Variables → New repository variable**, crie:
-   - `VITE_SUPABASE_URL` = Project URL
-   - `VITE_SUPABASE_ANON_KEY` = chave anon / publishable
+   - `VITE_SUPABASE_URL` = URL do projeto (sem `/rest/v1/`)
+   - `VITE_SUPABASE_ANON_KEY` = chave `sb_publishable_...`
 4. **Actions → Publicar no GitHub Pages → Run workflow** (ou envie qualquer alteração para o `main`).
 5. O jogo fica em **https://rafaelmarquesd.github.io/home_play/**.
 
