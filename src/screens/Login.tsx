@@ -26,7 +26,7 @@ export default function Login({ onLogin }: { onLogin: (id: string) => void }) {
   return (
     <div className="login">
       <ThemeButton />
-      <img src="/icon.svg" alt="" width={96} height={96} />
+      <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={96} height={96} />
       <h1>Home Play</h1>
       <p className="muted">A casa em dia vale ponto 🦡🐿️</p>
       <form onSubmit={submit} className="card login-card">

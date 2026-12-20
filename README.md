@@ -32,12 +32,20 @@ Web app feito para celular (pode ser instalado na tela inicial).
    e-mail `admin@homeplay.app`, uma senha forte, marque **Auto Confirm User**.
 5. Menu **Project Settings → API** (ou **Data API / API Keys**): copie a **Project URL** e a chave **anon / publishable**.
 
-### 2. Site (Vercel, grátis)
-1. Entre em https://vercel.com com sua conta do GitHub → **Add New → Project** → escolha `home_play`.
-2. Em **Environment Variables** adicione:
+### 2. Site (GitHub Pages)
+O site é publicado sozinho a cada envio para o `main` (arquivo `.github/workflows/deploy.yml`).
+
+1. **Repositório privado?** O GitHub Pages só publica repositório privado no plano **GitHub Pro**.
+   No plano grátis, torne o repositório público em **Settings → General → Danger Zone → Change visibility**.
+   (Não há senhas no código: a chave anon do Supabase é feita para ficar no navegador, e a proteção dos dados está nas regras do banco.)
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. **Settings → Secrets and variables → Actions → aba Variables → New repository variable**, crie:
    - `VITE_SUPABASE_URL` = Project URL
    - `VITE_SUPABASE_ANON_KEY` = chave anon / publishable
-3. **Deploy**. O endereço gerado (ex.: `home-play.vercel.app`) é o do jogo.
+4. **Actions → Publicar no GitHub Pages → Run workflow** (ou envie qualquer alteração para o `main`).
+5. O jogo fica em **https://rafaelmarquesd.github.io/home_play/**.
+
+Sem as variáveis do passo 3, o site sobe em modo demo.
 
 ### 3. Primeiro acesso
 1. Abra o site e entre com usuário **admin** e a senha do passo 1.4.

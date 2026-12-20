@@ -154,7 +154,7 @@ export default function App() {
 function Splash({ text, children }: { text?: string; children?: React.ReactNode }) {
   return (
     <div className="splash">
-      <img src="/icon.svg" alt="" width={88} height={88} />
+      <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={88} height={88} />
       <h1>Home Play</h1>
       {text ? <p>{text}</p> : <div className="spinner" />}
       {children}
