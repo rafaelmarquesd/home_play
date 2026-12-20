@@ -131,7 +131,20 @@ export default function Feed() {
       {recent.length ? (
         <div className="list">
           {recent.slice(0, 80).map((c) => (
-            <Item key={c.id} c={c} />
+            <Item
+              key={c.id}
+              c={c}
+              actions={
+                isAdmin && (
+                  <button
+                    className="btn btn-danger btn-cancel"
+                    onClick={() => window.confirm('Cancelar este check-in? Os pontos dele saem do placar.') && act(() => backend.remove('completions', c.id), 'Check-in cancelado')}
+                  >
+                    ✕ Cancelar
+                  </button>
+                )
+              }
+            />
           ))}
         </div>
       ) : (

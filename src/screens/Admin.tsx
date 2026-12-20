@@ -6,6 +6,7 @@ import { biweeklyDue, effectiveStatus, fmt, weeklyPlanFor } from '../game'
 import { seedTasks } from '../seed'
 import type { Completion, Profile, Task } from '../types'
 import { Avatar, Empty, Sheet, StatusChip } from '../ui'
+import { CompletionDetail } from './Today'
 
 type Section = 'tasks' | 'players' | 'records' | 'rules'
 
@@ -15,7 +16,7 @@ export default function Admin() {
     <div className="page">
       <h1 className="page-title">Admin</h1>
       <div className="segmented">
-        {([['tasks', 'Tarefas'], ['players', 'Jogadores'], ['records', 'Registros'], ['rules', 'Regras']] as const).map(([id, label]) => (
+        {([['tasks', 'Tarefas'], ['players', 'Jogadores'], ['records', 'Check-ins'], ['rules', 'Regras']] as const).map(([id, label]) => (
           <button key={id} className={section === id ? 'active' : ''} onClick={() => setSection(id)}>{label}</button>
         ))}
       </div>
@@ -66,8 +67,8 @@ function TasksAdmin() {
             const total = weeklyPlanFor(data.tasks, owner, w)
             return (
               <div key={w} className="week-row">
-                <span>{i === 0 ? 'Esta semana' : 'Próxima semana'}</span>
-                <b className={total === goal ? 'ok' : 'warn'}>{fmt(total)} pts previstos</b>
+                <span>{i === 0 ? 'Previsto nesta semana' : 'Previsto na próxima'}</span>
+                <b className={total === goal ? 'ok' : 'warn'}>{fmt(total)} pts</b>
               </div>
             )
           })}
@@ -290,52 +291,115 @@ function CreatePlayer({ onDone }: { onDone: () => void }) {
   )
 }
 
-// ---------------- Registros ----------------
+// ---------------- Check-ins (cancelar registros) ----------------
+
+type Period = 'week' | 'last' | 'month' | 'all'
 
 function RecordsAdmin() {
   const { data, act } = useGame()
   const [who, setWho] = useState('all')
+  const [period, setPeriod] = useState<Period>('week')
   const [sel, setSel] = useState<Completion | null>(null)
   const hours = data.settings.auto_confirm_hours
-  const list = data.completions
-    .filter((c) => who === 'all' || c.user_id === who)
-    .sort((a, b) => b.done_date.localeCompare(a.done_date) || b.created_at.localeCompare(a.created_at))
-    .slice(0, 150)
+  const mon = weekStart(today())
+  const range: [string, string] =
+    period === 'week' ? [mon, addDays(mon, 6)]
+    : period === 'last' ? [addDays(mon, -7), addDays(mon, -1)]
+    : period === 'month' ? [today().slice(0, 7) + '-01', today()]
+    : ['0000', '9999']
+  const inRange = (d: string) => d >= range[0] && d <= range[1]
 
+  const list = data.completions
+    .filter((c) => (who === 'all' || c.user_id === who) && inRange(c.done_date))
+    .sort((a, b) => b.done_date.localeCompare(a.done_date) || b.created_at.localeCompare(a.created_at))
+    .slice(0, 200)
+  const offs = data.days_off
+    .filter((o) => (who === 'all' || o.user_id === who) && inRange(o.date))
+    .sort((a, b) => b.date.localeCompare(a.date))
+
+  const label = (c: Completion) => {
+    const t = data.tasks.find((x) => x.id === c.task_id)
+    const p = data.profiles.find((x) => x.id === c.user_id)
+    return `${p?.display_name}: ${t?.title} (${dayLabel(c.done_date).toLowerCase()})`
+  }
+  const cancel = async (c: Completion) => {
+    if (!confirm(`Cancelar o check-in de ${label(c)}? Os pontos dele saem do placar.`)) return
+    if (await act(() => backend.remove('completions', c.id), 'Check-in cancelado')) setSel(null)
+  }
   const setStatus = (c: Completion, status: Completion['status']) =>
     act(() => backend.update('completions', c.id, { status }), 'Registro atualizado').then((ok) => ok && setSel(null))
 
   return (
     <>
-      <select value={who} onChange={(e) => setWho(e.target.value)}>
-        <option value="all">Todos</option>
-        {data.profiles.filter((p) => p.role === 'player').map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.display_name}</option>)}
-      </select>
+      <div className="row">
+        <select className="grow" value={who} onChange={(e) => setWho(e.target.value)}>
+          <option value="all">Todos</option>
+          {data.profiles.filter((p) => p.role === 'player').map((p) => <option key={p.id} value={p.id}>{p.emoji} {p.display_name}</option>)}
+        </select>
+        <select className="grow" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
+          <option value="week">Esta semana</option>
+          <option value="last">Semana passada</option>
+          <option value="month">Este mês</option>
+          <option value="all">Tudo</option>
+        </select>
+      </div>
+      <p className="hint">Toque em <b>Cancelar</b> para desfazer um check-in feito por engano. Toque no registro para ver foto, observação e mudar o status.</p>
       <div className="list">
         {list.map((c) => {
           const t = data.tasks.find((x) => x.id === c.task_id)
           const p = data.profiles.find((x) => x.id === c.user_id)
           return (
-            <button key={c.id} className="task admin-task" onClick={() => setSel(c)}>
-              <span className="task-emoji">{p?.emoji}</span>
-              <div className="task-body">
-                <div className="task-title">{t?.emoji} {t?.title}</div>
-                <div className="task-meta">{dayLabel(c.done_date)} · <StatusChip status={effectiveStatus(c, hours)} /></div>
-              </div>
-            </button>
+            <div key={c.id} className="record">
+              <button className="record-main" onClick={() => setSel(c)}>
+                {p && <Avatar p={p} size={38} />}
+                <div className="task-body">
+                  <div className="task-title">{t?.emoji} {t?.title ?? 'Tarefa apagada'}</div>
+                  <div className="task-meta">{dayLabel(c.done_date)}{c.photo_url ? ' · 📷' : ''}{c.note ? ' · 📝' : ''}</div>
+                  <StatusChip status={effectiveStatus(c, hours)} />
+                </div>
+              </button>
+              <button className="btn btn-danger btn-cancel" onClick={() => cancel(c)}>✕ Cancelar</button>
+            </div>
           )
         })}
-        {!list.length && <Empty>Sem registros.</Empty>}
+        {!list.length && <Empty>Nenhum check-in neste período.</Empty>}
       </div>
-      <Sheet open={!!sel} onClose={() => setSel(null)} title="Registro">
+
+      {offs.length > 0 && (
+        <>
+          <h2 className="section-title">Folgas</h2>
+          <div className="list">
+            {offs.map((o) => {
+              const p = data.profiles.find((x) => x.id === o.user_id)
+              return (
+                <div key={o.id} className="record">
+                  <div className="record-main">
+                    {p && <Avatar p={p} size={38} />}
+                    <div className="task-body">
+                      <div className="task-title">😴 Folga de {p?.display_name}</div>
+                      <div className="task-meta">{dayLabel(o.date)}</div>
+                    </div>
+                  </div>
+                  <button
+                    className="btn btn-danger btn-cancel"
+                    onClick={() => confirm(`Cancelar a folga de ${p?.display_name} em ${dayLabel(o.date).toLowerCase()}?`) && act(() => backend.remove('days_off', o.id), 'Folga cancelada')}
+                  >
+                    ✕ Cancelar
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      <Sheet open={!!sel} onClose={() => setSel(null)} title="Check-in">
         {sel && (
           <div className="form">
-            {sel.photo_url && <img className="detail-photo" src={sel.photo_url} alt="" />}
-            {sel.note && <p>📝 {sel.note}</p>}
-            {sel.contest_reason && <p className="error">Contestação: {sel.contest_reason}</p>}
+            <CompletionDetail c={sel} />
             <button className="btn btn-primary btn-block" onClick={() => setStatus(sel, 'confirmed')}>Marcar como confirmado</button>
             <button className="btn btn-ghost btn-block" onClick={() => setStatus(sel, 'contested')}>Marcar como contestado</button>
-            <button className="btn btn-danger btn-block" onClick={() => act(() => backend.remove('completions', sel.id), 'Registro apagado').then((ok) => ok && setSel(null))}>Apagar registro</button>
+            <button className="btn btn-danger btn-block" onClick={() => cancel(sel)}>Cancelar este check-in</button>
           </div>
         )}
       </Sheet>

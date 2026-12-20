@@ -319,3 +319,34 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .login > * { position: relative; z-index: 1; }
 .week-stat .progress { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .off-btn { font-size: 14px; }
+
+/* ---- Ajustes de layout (testes em 320–414px) ---- */
+.chip { white-space: nowrap; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.segmented button, .owner-tabs button { flex: 1 1 0; min-width: 0; padding: 9px 4px; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 350px) {
+  .segmented button, .owner-tabs button { font-size: 12px; }
+  .page { padding: 14px 12px; }
+  .greet h1 { font-size: 23px; }
+}
+.plan-card .week-row b { white-space: nowrap; }
+.plan-card .week-row span { min-width: 0; }
+
+/* arcos decorativos menores, só no cantinho, atrás do conteúdo */
+.sheet::before { width: 150px; height: 150px; right: -70px; top: -80px; border-width: 22px; opacity: .8; }
+.sheet::after { width: 92px; height: 92px; right: -34px; top: -50px; border-width: 16px; opacity: .8; }
+.sheet-title { padding-right: 70px; }
+
+/* lista de check-ins do admin */
+.record { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 18px; padding: 10px 10px 10px 12px; box-shadow: var(--shadow); }
+.record-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; text-align: left; }
+.record-main .task-body { align-items: flex-start; }
+.record .btn-small { flex: none; }
+.feed-actions .btn-small { white-space: nowrap; }
+
+.month-nav .btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 20px; }
+.segmented button, .owner-tabs button { flex: 1 1 auto; overflow: visible; text-overflow: clip; padding: 9px 8px; }
+.segmented, .owner-tabs { scrollbar-width: none; }
+.segmented::-webkit-scrollbar, .owner-tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 350px) { .segmented button, .owner-tabs button { padding: 9px 5px; } }
+.btn-cancel { flex: none; padding: 7px 11px; font-size: 12.5px; border-radius: 10px; }
