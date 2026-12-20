@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useGame } from '../App'
 import { backend } from '../backend'
 import { Avatar } from '../ui'
+import { useTheme, type ThemeChoice } from '../theme'
 
 export default function Me({ onLogout }: { onLogout: () => void }) {
   const { me, act } = useGame()
   const [pass, setPass] = useState('')
+  const theme = useTheme()
 
   return (
     <div className="page">
@@ -14,6 +16,16 @@ export default function Me({ onLogout }: { onLogout: () => void }) {
         <h1>{me.display_name}</h1>
         <p className="muted">@{me.username}{me.role === 'admin' ? ' · administrador' : ''}</p>
       </div>
+
+      <section className="card">
+        <h3>Aparência</h3>
+        <div className="theme-toggle">
+          {([['light', '☀️ Claro'], ['dark', '🌙 Escuro'], ['auto', '📱 Auto']] as [ThemeChoice, string][]).map(([id, label]) => (
+            <button key={id} className={theme.choice === id ? 'active' : ''} onClick={() => theme.set(id)}>{label}</button>
+          ))}
+        </div>
+        <p className="hint">Automático segue o tema do celular. Cada aparelho guarda a sua escolha.</p>
+      </section>
 
       <section className="card">
         <h3>Trocar senha</h3>

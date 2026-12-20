@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { backend } from '../backend'
+import { ThemeButton } from '../theme'
 
 export default function Login({ onLogin }: { onLogin: (id: string) => void }) {
   const [username, setUsername] = useState('')
@@ -24,6 +25,7 @@ export default function Login({ onLogin }: { onLogin: (id: string) => void }) {
 
   return (
     <div className="login">
+      <ThemeButton />
       <img src="/icon.svg" alt="" width={96} height={96} />
       <h1>Home Play</h1>
       <p className="muted">A casa em dia vale ponto 🦡🐿️</p>

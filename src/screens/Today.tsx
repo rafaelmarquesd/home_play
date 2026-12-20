@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useGame } from '../App'
 import { backend, compressImage } from '../backend'
 import { dayLabel, shortDate, today, weekStart, weekdayShort } from '../dates'
 import { effectiveStatus, fmt, markableDays, scoreWeek, tasksForDay } from '../game'
 import type { Completion, Task } from '../types'
 import { Avatar, Progress, Sheet, StatusChip } from '../ui'
+import { ThemeButton } from '../theme'
 
 export default function Today() {
   const { data, me, partner, act } = useGame()
@@ -12,6 +13,10 @@ export default function Today() {
   const [date, setDate] = useState(today())
   const [checkin, setCheckin] = useState<Task | null>(null)
   const [detail, setDetail] = useState<Completion | null>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    chipsRef.current?.querySelector('.day-chip.active')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [date])
   const hours = data.settings.auto_confirm_hours
   const goal = data.settings.weekly_goal
 
@@ -37,7 +42,8 @@ export default function Today() {
   }
 
   return (
-    <div className="page">
+    <div className="page with-fab">
+      <ThemeButton />
       <header className="hello">
         <Avatar p={me} size={48} />
         <div>
@@ -68,7 +74,7 @@ export default function Today() {
         )}
       </section>
 
-      <div className="day-chips">
+      <div className="day-chips" ref={chipsRef}>
         {days.map((d) => (
           <button key={d} className={`day-chip ${d === date ? 'active' : ''} ${weekStart(d) !== weekStart(today()) ? 'prev' : ''}`} onClick={() => setDate(d)}>
             <span>{weekdayShort(d)}</span>

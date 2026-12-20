@@ -123,9 +123,9 @@ function demoSeed(): DemoStore {
   const ids = { admin: crypto.randomUUID(), rafael: crypto.randomUUID(), wendy: crypto.randomUUID() }
   const data: GameData = {
     profiles: [
-      { id: ids.admin, username: 'admin', display_name: 'Admin', emoji: '🛠️', color: '#8d99ae', role: 'admin', created_at: now },
-      { id: ids.rafael, username: 'rafael', display_name: 'Rafael', emoji: '🦡', color: '#4cc9f0', role: 'player', created_at: now },
-      { id: ids.wendy, username: 'wendy', display_name: 'Wendy', emoji: '🐿️', color: '#f72585', role: 'player', created_at: now },
+      { id: ids.admin, username: 'admin', display_name: 'Admin', emoji: '🛠️', color: '#6e6a73', role: 'admin', created_at: now },
+      { id: ids.rafael, username: 'rafael', display_name: 'Rafael', emoji: '🦡', color: '#3a6ea5', role: 'player', created_at: now },
+      { id: ids.wendy, username: 'wendy', display_name: 'Wendy', emoji: '🐿️', color: '#a8703f', role: 'player', created_at: now },
     ],
     tasks: seedTasks(ids.rafael, ids.wendy).map((t) => ({ ...t, id: crypto.randomUUID(), created_at: now })),
     completions: [],
