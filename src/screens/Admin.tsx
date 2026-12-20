@@ -419,9 +419,18 @@ function RulesAdmin() {
       <label>Meta semanal da casa (pontos)<input type="number" inputMode="numeric" value={s.weekly_goal} onChange={(e) => setS({ ...s, weekly_goal: Number(e.target.value) })} /></label>
       <label>Horas para confirmar sozinho<input type="number" inputMode="numeric" value={s.auto_confirm_hours} onChange={(e) => setS({ ...s, auto_confirm_hours: Number(e.target.value) })} /></label>
       <label>Folgas por mês (cada um)<input type="number" inputMode="numeric" value={s.days_off_per_month} onChange={(e) => setS({ ...s, days_off_per_month: Number(e.target.value) })} /></label>
+      {'reminder_hour' in data.settings && (
+        <label>
+          Lembrete da noite (tarefas diárias que faltam)
+          <select value={s.reminder_hour ?? -1} onChange={(e) => setS({ ...s, reminder_hour: Number(e.target.value) < 0 ? null : Number(e.target.value) })}>
+            <option value={-1}>Desligado</option>
+            {[18, 19, 20, 21, 22, 23].map((h) => <option key={h} value={h}>{h}h</option>)}
+          </select>
+        </label>
+      )}
       <button
         className="btn btn-primary btn-block btn-big"
-        onClick={() => act(() => backend.update('settings', 1, { weekly_goal: s.weekly_goal, auto_confirm_hours: s.auto_confirm_hours, days_off_per_month: s.days_off_per_month }), 'Regras salvas')}
+        onClick={() => act(() => backend.update('settings', 1, { weekly_goal: s.weekly_goal, auto_confirm_hours: s.auto_confirm_hours, days_off_per_month: s.days_off_per_month, ...('reminder_hour' in data.settings ? { reminder_hour: s.reminder_hour ?? null } : {}) }), 'Regras salvas')}
       >
         Salvar regras
       </button>

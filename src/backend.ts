@@ -26,7 +26,7 @@ export interface Backend {
   subscribe(onChange: () => void): () => void
 }
 
-const DEFAULT_SETTINGS: Settings = { id: 1, weekly_goal: 100, auto_confirm_hours: 24, days_off_per_month: 2 }
+const DEFAULT_SETTINGS: Settings = { id: 1, weekly_goal: 100, auto_confirm_hours: 24, days_off_per_month: 2, reminder_hour: 21 }
 
 // ---------------- Supabase ----------------
 

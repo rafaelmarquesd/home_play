@@ -89,6 +89,13 @@ contestado, o dono recebe um aviso. Tocar na notificação abre o app na aba **C
 
 Se gerar chaves novas no admin, atualize os Secrets e ative as notificações de novo em cada celular.
 
+### Lembrete da noite
+Todo dia, no horário escolhido (padrão 21h, horário de Brasília), quem tiver tarefa diária pendente recebe um aviso.
+
+1. Atualize a função: **Edge Functions → notify → Code**, cole de novo o arquivo `supabase/functions/notify/index.ts` → **Deploy**.
+2. **SQL Editor** → cole [`supabase/reminder.sql`](supabase/reminder.sql), troque o `WEBHOOK_SECRET` e o `SEU-PROJETO` → **Run**.
+3. O horário (ou desligar) fica em **Admin → Regras → Lembrete da noite**.
+
 ## Desenvolvimento
 
 ```bash

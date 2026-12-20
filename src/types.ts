@@ -58,6 +58,7 @@ export interface Settings {
   auto_confirm_hours: number
   days_off_per_month: number
   vapid_public_key?: string | null
+  reminder_hour?: number | null
 }
 
 export interface GameData {

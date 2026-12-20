@@ -3,6 +3,7 @@
 // - Novo check-in      → avisa o parceiro para confirmar.
 // - Check-in confirmado → avisa o dono do check-in.
 // - Check-in contestado → avisa o dono do check-in.
+// - {"type":"REMINDER"} (agendador pg_cron) → lembrete da noite das tarefas diárias que faltam.
 //
 // Secrets necessários (Edge Functions → Secrets):
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, WEBHOOK_SECRET
@@ -23,6 +24,7 @@ Deno.serve(async (req) => {
     return new Response('forbidden', { status: 403 })
   }
   const body = await req.json().catch(() => null)
+  if (body?.type === 'REMINDER') return await nightlyReminder(body?.force === true)
   const id = body?.record?.id
   if (!id) return new Response('ignored')
 
@@ -74,8 +76,18 @@ Deno.serve(async (req) => {
   }
   if (!payload || !targets.length) return new Response('nothing to send')
 
-  const { data: subs, error: subsError } = await supabase.from('push_subscriptions').select('*').in('user_id', targets)
-  if (subsError) return new Response(`db error: ${subsError.message}`, { status: 500 })
+  const sent = await sendTo(targets, payload)
+  return json({ sent })
+})
+
+function json(v: unknown) {
+  return new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } })
+}
+
+/** Envia a notificação para todos os celulares inscritos desses usuários. */
+async function sendTo(userIds: string[], payload: Record<string, unknown>): Promise<number> {
+  const { data: subs, error } = await supabase.from('push_subscriptions').select('*').in('user_id', userIds)
+  if (error) throw new Error(`db error: ${error.message}`)
   let sent = 0
   await Promise.all(
     (subs ?? []).map(async (s) => {
@@ -90,5 +102,45 @@ Deno.serve(async (req) => {
       }
     }),
   )
-  return new Response(JSON.stringify({ sent }), { headers: { 'content-type': 'application/json' } })
-})
+  return sent
+}
+
+/** Data e hora de agora no fuso de Brasília. */
+function nowInBrazil() {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value]),
+  )
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) }
+}
+
+/** Lembrete da noite: chamado de hora em hora pelo agendador (pg_cron); só envia na hora escolhida no admin. */
+async function nightlyReminder(force: boolean) {
+  const { data: settings } = await supabase.from('settings').select('*').eq('id', 1).maybeSingle()
+  const hour = settings?.reminder_hour
+  const now = nowInBrazil()
+  if (!force && (hour === null || hour === undefined || hour < 0 || now.hour !== hour)) return json({ skipped: `agora são ${now.hour}h` })
+
+  const [{ data: players }, { data: tasks }, { data: done }, { data: offs }] = await Promise.all([
+    supabase.from('profiles').select('id').eq('role', 'player'),
+    supabase.from('tasks').select('id, title, emoji, owner_id').eq('kind', 'fixed').eq('frequency', 'daily').eq('active', true),
+    supabase.from('completions').select('task_id, user_id').eq('done_date', now.date),
+    supabase.from('days_off').select('user_id').eq('date', now.date),
+  ])
+  const off = new Set((offs ?? []).map((o) => o.user_id))
+  const result: Record<string, number> = {}
+  for (const p of players ?? []) {
+    if (off.has(p.id)) continue
+    const missing = (tasks ?? []).filter((t) => t.owner_id === p.id && !(done ?? []).some((d) => d.task_id === t.id && d.user_id === p.id))
+    if (!missing.length) continue
+    const list = missing.map((t) => `${t.emoji} ${t.title}`).join(', ')
+    result[p.id] = await sendTo([p.id], {
+      title: '🌙 Antes de dormir…',
+      body: `Falta${missing.length > 1 ? 'm' : ''} ${missing.length}: ${list}`,
+      tag: `reminder-${now.date}`,
+      url: '?tab=today',
+    })
+  }
+  return json({ reminder: now.date, sent: result })
+}
