@@ -1,6 +1,7 @@
 // Home Play — função "notify" (Supabase Edge Function).
 // Chamada por um Database Webhook da tabela "completions" (INSERT e UPDATE).
 // - Novo check-in      → avisa o parceiro para confirmar.
+// - Check-in confirmado → avisa o dono do check-in.
 // - Check-in contestado → avisa o dono do check-in.
 //
 // Secrets necessários (Edge Functions → Secrets):
@@ -51,6 +52,15 @@ Deno.serve(async (req) => {
       body: `${taskName} — toque para confirmar`,
       tag: `checkin-${c.id}`,
       url: '?tab=feed',
+    }
+  } else if (body.type === 'UPDATE' && c.status === 'confirmed' && body.old_record?.status !== 'confirmed') {
+    const reviewer = byId.get(c.reviewed_by)
+    targets = [c.user_id]
+    payload = {
+      title: `✅ ${reviewer?.display_name ?? 'Seu parceiro'} confirmou seu check-in`,
+      body: `${taskName}${task?.kind === 'bonus' ? ' — bônus garantido ⭐' : ''}`,
+      tag: `confirm-${c.id}`,
+      url: '?tab=today',
     }
   } else if (body.type === 'UPDATE' && c.status === 'contested' && body.old_record?.status !== 'contested') {
     const reviewer = byId.get(c.reviewed_by)

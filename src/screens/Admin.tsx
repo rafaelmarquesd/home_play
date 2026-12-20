@@ -297,7 +297,7 @@ function CreatePlayer({ onDone }: { onDone: () => void }) {
 type Period = 'week' | 'last' | 'month' | 'all'
 
 function RecordsAdmin() {
-  const { data, act } = useGame()
+  const { data, me, act } = useGame()
   const [who, setWho] = useState('all')
   const [period, setPeriod] = useState<Period>('week')
   const [sel, setSel] = useState<Completion | null>(null)
@@ -328,7 +328,7 @@ function RecordsAdmin() {
     if (await act(() => backend.remove('completions', c.id), 'Check-in cancelado')) setSel(null)
   }
   const setStatus = (c: Completion, status: Completion['status']) =>
-    act(() => backend.update('completions', c.id, { status }), 'Registro atualizado').then((ok) => ok && setSel(null))
+    act(() => backend.update('completions', c.id, { status, reviewed_by: me.id, reviewed_at: new Date().toISOString() }), 'Registro atualizado').then((ok) => ok && setSel(null))
 
   return (
     <>

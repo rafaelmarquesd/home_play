@@ -61,8 +61,8 @@ Sem as variáveis do passo 3, o site sobe em modo demo.
 
 ## Notificações no celular (configurar uma vez)
 
-Quando alguém faz um check-in, o parceiro recebe um aviso para confirmar. Quando um check-in é contestado,
-o dono recebe um aviso. Tocar na notificação abre o app na aba **Casal**.
+Quando alguém faz um check-in, o parceiro recebe um aviso para confirmar. Quando um check-in é confirmado ou
+contestado, o dono recebe um aviso. Tocar na notificação abre o app na aba **Casal**.
 
 1. **Banco:** no Supabase, **SQL Editor** → cole o arquivo [`supabase/notifications.sql`](supabase/notifications.sql) → **Run**.
 2. **Chaves:** no site, entre como **admin** → **Admin → Regras → Notificações → Gerar chaves de notificação**.
