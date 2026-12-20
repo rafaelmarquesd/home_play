@@ -13,7 +13,7 @@ function greeting() {
 }
 
 export default function Today() {
-  const { data, me, partner, act } = useGame()
+  const { data, me, partner, act, toast } = useGame()
   const days = markableDays()
   const [date, setDate] = useState(today())
   const [checkin, setCheckin] = useState<Task | null>(null)
@@ -45,6 +45,19 @@ export default function Today() {
     if (!confirm(`Usar uma folga em ${dayLabel(date).toLowerCase()}? As tarefas diárias desse dia saem da sua meta. Restam ${offsLeft}.`)) return
     return act(() => backend.insert('days_off', { user_id: me.id, date }), 'Folga registrada 😴')
   }
+
+  /** Toque em qualquer parte do cartão: registra se ainda dá, senão abre o registro do dia. */
+  const tapTask = (task: Task, canAdd: boolean, dayList: Completion[], reason?: string) => {
+    if (canAdd) setCheckin(task)
+    else if (dayList.length) setDetail(dayList[0])
+    else if (reason) toast(reason)
+  }
+  const cardProps = (onTap: () => void) => ({
+    role: 'button' as const,
+    tabIndex: 0,
+    onClick: onTap,
+    onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onTap()),
+  })
 
   return (
     <div className="page">
@@ -108,7 +121,11 @@ export default function Today() {
           const done = doneToday || full
           const disabled = done || (isDaily && isOff)
           return (
-            <div key={task.id} className={`task tone tone-fixed ${done ? 'done' : ''}`}>
+            <div
+              key={task.id}
+              className={`task tone tone-fixed tappable ${done ? 'done' : ''}`}
+              {...cardProps(() => tapTask(task, !disabled, dayCompletions, isDaily && isOff ? 'Dia de folga 😴' : 'Semana completa ✓'))}
+            >
               <span className="task-emoji">{task.emoji}</span>
               <div className="task-body">
                 <div className="task-title">{task.title}</div>
@@ -122,14 +139,14 @@ export default function Today() {
                   </div>
                 )}
                 {dayCompletions.map((c) => (
-                  <button key={c.id} className="done-pill" onClick={() => setDetail(c)}>
+                  <button key={c.id} className="done-pill" onClick={(e) => { e.stopPropagation(); setDetail(c) }}>
                     {c.photo_url ? '📷 ' : ''}feito <StatusChip status={effectiveStatus(c, hours)} />
                   </button>
                 ))}
               </div>
-              <button className={`check ${done ? 'checked' : ''}`} disabled={disabled} onClick={() => setCheckin(task)} aria-label="Marcar como feito">
+              <span className={`check ${done ? 'checked' : ''} ${disabled && !done ? 'off' : ''}`} aria-hidden="true">
                 {done ? '✓' : ''}
-              </button>
+              </span>
             </div>
           )
         })}
@@ -145,20 +162,20 @@ export default function Today() {
           const mineToday = data.completions.filter((c) => c.task_id === task.id && c.user_id === me.id && c.done_date === date)
           const full = mineToday.length >= task.daily_limit
           return (
-            <div key={task.id} className={`task tone tone-bonus ${full ? 'done' : ''}`}>
+            <div key={task.id} className={`task tone tone-bonus tappable ${full ? 'done' : ''}`} {...cardProps(() => tapTask(task, !full, mineToday))}>
               <span className="task-emoji">{task.emoji}</span>
               <div className="task-body">
                 <div className="task-title">{task.title}</div>
                 <div className="task-meta">+{fmt(Number(task.points))} ⭐ · até {task.daily_limit}x por dia</div>
                 {mineToday.map((c) => (
-                  <button key={c.id} className="done-pill" onClick={() => setDetail(c)}>
+                  <button key={c.id} className="done-pill" onClick={(e) => { e.stopPropagation(); setDetail(c) }}>
                     {c.photo_url ? '📷 ' : ''}feito <StatusChip status={effectiveStatus(c, hours)} />
                   </button>
                 ))}
               </div>
-              <button className={`check star ${full ? 'checked' : ''}`} disabled={full} onClick={() => setCheckin(task)} aria-label="Marcar bônus">
+              <span className={`check star ${full ? 'checked' : ''}`} aria-hidden="true">
                 {full ? '✓' : '⭐'}
-              </button>
+              </span>
             </div>
           )
         })}
