@@ -184,3 +184,7 @@ create policy "push own" on public.push_subscriptions for all
   with check (user_id = auth.uid() and public.is_member());
 
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
+-- a função "notify" (Edge Function) usa a conta interna service_role, que também precisa de acesso
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;

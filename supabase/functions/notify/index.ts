@@ -26,7 +26,11 @@ Deno.serve(async (req) => {
   if (!id) return new Response('ignored')
 
   // lê o registro de novo no banco (não confia no conteúdo do webhook)
-  const { data: c } = await supabase.from('completions').select('*').eq('id', id).maybeSingle()
+  const { data: c, error } = await supabase.from('completions').select('*').eq('id', id).maybeSingle()
+  if (error) {
+    console.error('erro ao ler completions', error.message)
+    return new Response(`db error: ${error.message}`, { status: 500 })
+  }
   if (!c) return new Response('not found')
 
   const [{ data: task }, { data: profiles }] = await Promise.all([
@@ -60,7 +64,8 @@ Deno.serve(async (req) => {
   }
   if (!payload || !targets.length) return new Response('nothing to send')
 
-  const { data: subs } = await supabase.from('push_subscriptions').select('*').in('user_id', targets)
+  const { data: subs, error: subsError } = await supabase.from('push_subscriptions').select('*').in('user_id', targets)
+  if (subsError) return new Response(`db error: ${subsError.message}`, { status: 500 })
   let sent = 0
   await Promise.all(
     (subs ?? []).map(async (s) => {
