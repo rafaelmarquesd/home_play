@@ -3,6 +3,7 @@ import { useGame } from '../App'
 import { backend } from '../backend'
 import { Avatar } from '../ui'
 import { useTheme, type ThemeChoice } from '../theme'
+import { NotificationsCard } from './Notifications'
 
 export default function Me({ onLogout }: { onLogout: () => void }) {
   const { me, act } = useGame()
@@ -16,6 +17,8 @@ export default function Me({ onLogout }: { onLogout: () => void }) {
         <h1>{me.display_name}</h1>
         <p className="muted">@{me.username}{me.role === 'admin' ? ' · administrador' : ''}</p>
       </div>
+
+      {me.role === 'player' && <NotificationsCard />}
 
       <section className="card">
         <h3>Aparência</h3>

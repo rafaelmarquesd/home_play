@@ -29,7 +29,7 @@ export default function App() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [data, setData] = useState<GameData | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('today')
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get('tab') === 'feed' ? 'feed' : 'today'))
   const [toastMsg, setToastMsg] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
@@ -43,6 +43,11 @@ export default function App() {
 
   useEffect(() => {
     backend.sessionUserId().then(setUserId)
+    // tocar numa notificação com o app aberto → vai para a aba Casal
+    const onMsg = (e: MessageEvent) => e.data?.type === 'open-tab' && setTab('feed')
+    navigator.serviceWorker?.addEventListener('message', onMsg)
+    if (location.search) history.replaceState(null, '', location.pathname)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg)
   }, [])
 
   useEffect(() => {

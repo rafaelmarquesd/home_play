@@ -57,6 +57,7 @@ export interface Settings {
   weekly_goal: number
   auto_confirm_hours: number
   days_off_per_month: number
+  vapid_public_key?: string | null
 }
 
 export interface GameData {

@@ -7,6 +7,7 @@ import { seedTasks } from '../seed'
 import type { Completion, Profile, Task } from '../types'
 import { Avatar, Empty, Sheet, StatusChip } from '../ui'
 import { CompletionDetail } from './Today'
+import { NotificationsSetup } from './Notifications'
 
 type Section = 'tasks' | 'players' | 'records' | 'rules'
 
@@ -413,6 +414,7 @@ function RulesAdmin() {
   const { data, act } = useGame()
   const [s, setS] = useState(data.settings)
   return (
+    <>
     <div className="card form">
       <label>Meta semanal da casa (pontos)<input type="number" inputMode="numeric" value={s.weekly_goal} onChange={(e) => setS({ ...s, weekly_goal: Number(e.target.value) })} /></label>
       <label>Horas para confirmar sozinho<input type="number" inputMode="numeric" value={s.auto_confirm_hours} onChange={(e) => setS({ ...s, auto_confirm_hours: Number(e.target.value) })} /></label>
@@ -424,5 +426,7 @@ function RulesAdmin() {
         Salvar regras
       </button>
     </div>
+    <NotificationsSetup />
+    </>
   )
 }

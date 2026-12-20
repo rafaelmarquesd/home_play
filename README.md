@@ -59,6 +59,36 @@ Sem as variáveis do passo 3, o site sobe em modo demo.
 4. Cada um entra no próprio celular e instala na tela inicial
    (iPhone: Safari → Compartilhar → Adicionar à Tela de Início; Android: Chrome → ⋮ → Instalar app).
 
+## Notificações no celular (configurar uma vez)
+
+Quando alguém faz um check-in, o parceiro recebe um aviso para confirmar. Quando um check-in é contestado,
+o dono recebe um aviso. Tocar na notificação abre o app na aba **Casal**.
+
+1. **Banco:** no Supabase, **SQL Editor** → cole o arquivo [`supabase/notifications.sql`](supabase/notifications.sql) → **Run**.
+2. **Chaves:** no site, entre como **admin** → **Admin → Regras → Notificações → Gerar chaves de notificação**.
+   Aparecem 3 valores. Deixe essa tela aberta; eles só aparecem uma vez.
+3. **Função:** no Supabase, **Edge Functions → Deploy a new function → Via Editor**.
+   - Nome: `notify`
+   - Apague o código de exemplo e cole todo o arquivo [`supabase/functions/notify/index.ts`](supabase/functions/notify/index.ts)
+   - **Deploy function**
+   - Depois, na página da função, em **Details** (ou Settings), **desligue “Verify JWT”** (Enforce JWT verification) e salve.
+     A proteção é feita pelo WEBHOOK_SECRET.
+4. **Secrets:** **Edge Functions → Secrets** → adicione os 3 valores do passo 2, com estes nomes exatos:
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `WEBHOOK_SECRET`.
+5. **Gatilho:** **Database → Webhooks** (ou **Integrations → Database Webhooks**; se pedir, clique em *Enable*) → **Create a new hook**:
+   - Nome: `notify_checkin`
+   - Tabela: `completions`
+   - Eventos: **Insert** e **Update**
+   - Tipo: **Supabase Edge Functions** → função `notify`, método `POST`
+   - **HTTP Headers** → adicione `x-webhook-secret` com o valor do `WEBHOOK_SECRET`
+   - **Create webhook**
+6. **Em cada celular:** abra o Home Play → **Eu → Ativar notificações** → **Testar**.
+   - **iPhone:** só funciona com o app instalado na tela inicial (Safari → Compartilhar → Adicionar à Tela de Início),
+     aberto pelo ícone, com iOS 16.4 ou mais novo.
+   - **Android:** funciona no Chrome, instalado ou não.
+
+Se gerar chaves novas no admin, atualize os Secrets e ative as notificações de novo em cada celular.
+
 ## Desenvolvimento
 
 ```bash
@@ -72,4 +102,3 @@ com os usuários `admin`, `rafael` e `wendy`, senha `1234`.
 ## Próximas etapas
 - Mudanças de regras/tarefas aprovadas pelos dois antes de valer (só na semana seguinte)
 - Conquistas e medalhas
-- Notificações no celular

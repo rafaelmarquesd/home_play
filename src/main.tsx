@@ -7,8 +7,10 @@ import '@fontsource/poppins/latin-600.css'
 import '@fontsource/poppins/latin-700.css'
 import './styles.css'
 import { applyTheme } from './theme'
+import { registerServiceWorker } from './push'
 
 applyTheme()
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -21,6 +21,8 @@ export interface Backend {
   remove(table: TableName, id: string | number): Promise<void>
   createLogin(username: string, password: string): Promise<string>
   uploadPhoto(blob: Blob): Promise<string>
+  savePushSubscription(row: { user_id: string; endpoint: string; p256dh: string; auth: string; device: string }): Promise<void>
+  removePushSubscription(endpoint: string): Promise<void>
   subscribe(onChange: () => void): () => void
 }
 
@@ -95,6 +97,12 @@ function supabaseBackend(url: string, key: string): Backend {
       const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' })
       if (error) throw new Error(error.message)
       return sb.storage.from('photos').getPublicUrl(path).data.publicUrl
+    },
+    async savePushSubscription(row) {
+      check(await sb.from('push_subscriptions').upsert(row, { onConflict: 'endpoint' }))
+    },
+    async removePushSubscription(endpoint) {
+      check(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint))
     },
     subscribe(onChange) {
       const ch = sb
@@ -226,6 +234,10 @@ function demoBackend(): Backend {
         r.readAsDataURL(blob)
       })
     },
+    async savePushSubscription() {
+      // modo demo: não há servidor para enviar notificações
+    },
+    async removePushSubscription() {},
     subscribe(onChange) {
       listeners.add(onChange)
       return () => listeners.delete(onChange)
