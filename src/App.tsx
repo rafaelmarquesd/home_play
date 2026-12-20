@@ -82,15 +82,25 @@ export default function App() {
 
   if (userId === undefined) return <Splash />
   if (!userId) return <Login onLogin={(id) => setUserId(id)} />
-  if (!data) return error ? <Splash text={`Erro ao carregar: ${error}`} /> : <Splash />
 
-  const me = data.profiles.find((p) => p.id === userId)
   const logout = async () => {
     await backend.signOut()
     setData(null)
+    setError(null)
     setUserId(null)
     setTab('today')
   }
+  if (!data)
+    return error ? (
+      <Splash text={`Erro ao carregar: ${error}`}>
+        <button className="btn btn-primary" onClick={reload}>Tentar de novo</button>
+        <button className="btn btn-ghost" onClick={logout}>Sair</button>
+      </Splash>
+    ) : (
+      <Splash />
+    )
+
+  const me = data.profiles.find((p) => p.id === userId)
   if (!me || me.role === 'pending') {
     return (
       <Splash text="Seu login ainda não foi ativado pelo admin.">

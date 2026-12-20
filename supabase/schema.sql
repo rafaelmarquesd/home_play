@@ -153,3 +153,11 @@ create policy "photos delete" on storage.objects for delete using (bucket_id = '
 insert into public.profiles (id, username, display_name, role)
 select id, 'admin', 'Admin', 'admin' from auth.users where email = 'admin@homeplay.app'
 on conflict (id) do update set role = 'admin';
+
+-- ============ Permissões de acesso às tabelas ============
+-- Projetos novos do Supabase não liberam automaticamente as tabelas criadas pelo SQL.
+-- Sem isto o app mostra "permission denied for table profiles".
+-- (A proteção de verdade continua nas regras RLS acima: quem não for jogador ativo não vê nada.)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.tasks, public.completions, public.days_off, public.settings to authenticated;
+grant execute on function public.my_role(), public.is_member(), public.is_admin() to authenticated;
