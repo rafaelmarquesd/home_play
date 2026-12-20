@@ -7,6 +7,11 @@ import type { Completion, Task } from '../types'
 import { Avatar, Progress, Sheet, StatusChip } from '../ui'
 import { ThemeButton } from '../theme'
 
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+}
+
 export default function Today() {
   const { data, me, partner, act } = useGame()
   const days = markableDays()
@@ -42,46 +47,49 @@ export default function Today() {
   }
 
   return (
-    <div className="page with-fab">
-      <ThemeButton />
-      <header className="hello">
-        <Avatar p={me} size={48} />
+    <div className="page">
+      <header className="greet">
         <div>
-          <h1>Olá, {me.display_name}!</h1>
+          <h1>{greeting()},<br />{me.display_name}</h1>
           <p className="muted">
             {dailyLeft > 0 && date === today() ? `Faltam ${dailyLeft} tarefa${dailyLeft > 1 ? 's' : ''} diária${dailyLeft > 1 ? 's' : ''} antes de dormir` : 'Bora pontuar!'}
           </p>
         </div>
+        <div className="greet-side">
+          <ThemeButton />
+          <Avatar p={me} size={52} />
+        </div>
       </header>
-
-      <section className="card week-card">
-        <div className="week-row">
-          <span>🏠 Casa da semana</span>
-          <b>{Math.floor(my.casa)}/{goal}</b>
-        </div>
-        <Progress value={my.pct} color={me.color} height={14} />
-        <div className="week-row small">
-          <span>⭐ Bônus da semana</span>
-          <b>{fmt(my.bonus)}{my.pct < 1 && my.bonusRaw > 0 ? <span className="muted"> de {fmt(my.bonusRaw)}</span> : null}</b>
-        </div>
-        {my.pct < 1 && my.bonusRaw > 0 && <p className="hint">Seus bônus valem {Math.floor(my.pct * 100)}% porque a meta da casa ainda não está completa.</p>}
-        {partner && their && (
-          <div className="partner-row">
-            <Avatar p={partner} size={26} />
-            <Progress value={their.pct} color={partner.color} height={8} />
-            <span className="small">{Math.floor(their.casa)}</span>
-          </div>
-        )}
-      </section>
 
       <div className="day-chips" ref={chipsRef}>
         {days.map((d) => (
           <button key={d} className={`day-chip ${d === date ? 'active' : ''} ${weekStart(d) !== weekStart(today()) ? 'prev' : ''}`} onClick={() => setDate(d)}>
-            <span>{weekdayShort(d)}</span>
             <b>{shortDate(d).split('/')[0]}</b>
+            <span>{weekdayShort(d)}</span>
+            <i className="dot" />
           </button>
         ))}
       </div>
+
+      <section className="week-card">
+        <div className="week-stat">
+          <span className="label">🏠 Casa da semana</span>
+          <b className="big">{Math.floor(my.casa)}<small>/{goal}</small></b>
+          <Progress value={my.pct} color="var(--tone-fixed)" height={8} />
+        </div>
+        <div className="week-stat">
+          <span className="label">⭐ Bônus</span>
+          <b className="big">{fmt(my.bonus)}{my.pct < 1 && my.bonusRaw > 0 ? <small> de {fmt(my.bonusRaw)}</small> : null}</b>
+          {partner && their && (
+            <div className="partner-row">
+              <Avatar p={partner} size={22} />
+              <Progress value={their.pct} color={partner.color} height={6} />
+              <span className="small">{Math.floor(their.casa)}</span>
+            </div>
+          )}
+        </div>
+      </section>
+      {my.pct < 1 && my.bonusRaw > 0 && <p className="hint">Seus bônus valem {Math.floor(my.pct * 100)}% porque a meta da casa ainda não está completa.</p>}
       {date !== today() && <p className="hint center">Marcando para {dayLabel(date).toLowerCase()} ({shortDate(date)}) — fica registrado como retroativo.</p>}
 
       {isOff && (
@@ -90,7 +98,7 @@ export default function Today() {
         </div>
       )}
 
-      <h2 className="section-title">Minhas tarefas</h2>
+      <h2 className="section-title">Tarefas de hoje</h2>
       <div className="list">
         {fixed.map(({ task, planned, weekCount, dayCompletions }) => {
           const isDaily = task.frequency === 'daily'
@@ -98,7 +106,7 @@ export default function Today() {
           const full = !isDaily && weekCount >= planned
           const disabled = (isDaily && (doneToday || isOff)) || full
           return (
-            <div key={task.id} className={`task ${(isDaily && doneToday) || full ? 'done' : ''}`}>
+            <div key={task.id} className={`task tone tone-fixed ${(isDaily && doneToday) || full ? 'done' : ''}`}>
               <span className="task-emoji">{task.emoji}</span>
               <div className="task-body">
                 <div className="task-title">{task.title}</div>
@@ -120,13 +128,16 @@ export default function Today() {
         {!fixed.length && <p className="muted center">Nenhuma tarefa fixa cadastrada ainda.</p>}
       </div>
 
-      <h2 className="section-title">Bônus ⭐ <span className="muted small">(contam para o prêmio do mês)</span></h2>
+      <div>
+        <h2 className="section-title">Bônus ⭐</h2>
+        <p className="subtitle">Contam para o prêmio do mês</p>
+      </div>
       <div className="list">
         {bonusTasks.map((task) => {
           const mineToday = data.completions.filter((c) => c.task_id === task.id && c.user_id === me.id && c.done_date === date)
           const full = mineToday.length >= task.daily_limit
           return (
-            <div key={task.id} className={`task bonus ${full ? 'done' : ''}`}>
+            <div key={task.id} className={`task tone tone-bonus ${full ? 'done' : ''}`}>
               <span className="task-emoji">{task.emoji}</span>
               <div className="task-body">
                 <div className="task-title">{task.title}</div>
@@ -146,7 +157,7 @@ export default function Today() {
       </div>
 
       <button className="btn btn-ghost btn-block off-btn" onClick={toggleOff}>
-        {isOff ? 'Cancelar folga deste dia' : `😴 Usar folga neste dia (restam ${Math.max(0, offsLeft)} no mês)`}
+        {isOff ? 'Cancelar folga deste dia' : `😴 Usar folga neste dia · restam ${Math.max(0, offsLeft)}`}
       </button>
 
       <CheckinSheet task={checkin} date={date} onClose={() => setCheckin(null)} />
@@ -198,8 +209,16 @@ function CheckinSheet({ task, date, onClose }: { task: Task | null; date: string
   }
 
   return (
-    <Sheet open={!!task} onClose={close} title={task ? `${task.emoji} ${task.title}` : ''}>
-      <p className="muted center">{dayLabel(date)}</p>
+    <Sheet open={!!task} onClose={close} title="Bora registrar ✨">
+      <div className="field-label">Tarefa</div>
+      <div className="pick-row">
+        <div className="pick active">{task?.emoji} <span>{task?.title}</span></div>
+      </div>
+      <div className="field-label">Dia</div>
+      <div className="pick-row">
+        <div className="pick active"><b>{shortDate(date).split('/')[0]}</b> <span>{dayLabel(date)}</span></div>
+      </div>
+      <div className="field-label">Foto de check-in <span className="muted">(opcional)</span></div>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
       {preview ? (
         <div className="photo-preview">
@@ -207,9 +226,10 @@ function CheckinSheet({ task, date, onClose }: { task: Task | null; date: string
           <button className="btn btn-ghost" onClick={() => setPhoto(null)}>Remover foto</button>
         </div>
       ) : (
-        <button className="btn btn-ghost btn-block" onClick={() => fileRef.current?.click()}>📷 Foto de check-in (opcional)</button>
+        <button className="photo-tile" onClick={() => fileRef.current?.click()}>📷<span>Tirar ou escolher foto</span></button>
       )}
-      <textarea placeholder="Observação (opcional)" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+      <div className="field-label">Observação</div>
+      <textarea placeholder="Opcional" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
       <button className="btn btn-primary btn-block btn-big" disabled={busy} onClick={save}>
         {busy ? 'Salvando…' : 'Concluir ✅'}
       </button>

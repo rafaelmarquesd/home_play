@@ -18,9 +18,17 @@
   --warn: #c48a3a;
   --info: #2e5b8f;
   --shadow: 0 2px 10px #1b2a4a14;
+  --tone-fixed: #1b2a4a;
+  --tone-fixed-2: #34548a;
+  --tone-bonus: #8b5e3c;
+  --tone-bonus-2: #b07e52;
+  --btn-grad: linear-gradient(95deg, #1b2a4a, #3d5f96);
+  --btn-grad-text: #ffffff;
+  --field: #f0ebe3;
+  --chip-active: #1b2a4a14;
   --radius: 18px;
   color-scheme: light;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 :root[data-theme='dark'] {
@@ -43,6 +51,14 @@
   --warn: #d9a35a;
   --info: #7fb0e6;
   --shadow: none;
+  --tone-fixed: #2b4778;
+  --tone-fixed-2: #3d64a3;
+  --tone-bonus: #8f6140;
+  --tone-bonus-2: #b5845a;
+  --btn-grad: linear-gradient(95deg, #b5845a, #d9ab7a);
+  --btn-grad-text: #1e140b;
+  --field: #1f2e4b;
+  --chip-active: #c99a6b29;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -203,3 +219,103 @@ h1, h2, h3 { margin: 0; }
 .theme-fab { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 18px; z-index: 5; }
 .login .theme-fab { position: fixed; }
 .with-fab .hello { padding-right: 48px; }
+
+/* ================= Identidade visual (inspirada no layout do Figma) ================= */
+body { font-family: 'Poppins', system-ui, sans-serif; }
+h1, h2, h3, .task-title, .btn { letter-spacing: -0.01em; }
+.page-title { font-size: 26px; font-weight: 700; }
+.section-title { font-size: 16px; font-weight: 600; margin-top: 14px; }
+.subtitle { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+.avatar { border-radius: 30%; border-width: 0; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 0%, transparent); }
+
+input, select, textarea { background: var(--field); border: 0; border-radius: 14px; padding: 14px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+
+/* Botões em pílula com degradê */
+.btn { border-radius: 999px; padding: 12px 20px; }
+.btn-primary { background: var(--btn-grad); color: var(--btn-grad-text); box-shadow: 0 8px 20px color-mix(in srgb, var(--tone-fixed) 28%, transparent); }
+.btn-big { padding: 17px; font-size: 16px; }
+.btn-ghost { background: var(--field); border: 0; }
+.btn-small { border-radius: 12px; }
+
+/* Cabeçalho */
+.greet { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 8px; }
+.greet h1 { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.greet p { margin: 6px 0 0; font-size: 13.5px; }
+.greet-side { display: flex; align-items: center; gap: 10px; }
+.greet .theme-fab, .theme-fab { position: static; width: 40px; height: 40px; border: 0; background: var(--field); }
+.login .theme-fab { position: fixed; top: calc(env(safe-area-inset-top) + 14px); right: 14px; }
+
+/* Faixa de dias */
+.day-chips { gap: 2px; justify-content: space-between; }
+.day-chip { border: 0; background: none; min-width: 46px; padding: 10px 4px 8px; border-radius: 16px; gap: 2px; position: relative; }
+.day-chip b { font-size: 17px; font-weight: 600; }
+.day-chip span { font-size: 11.5px; }
+.day-chip .dot { width: 5px; height: 5px; border-radius: 50%; background: transparent; margin-top: 3px; }
+.day-chip.prev { opacity: .55; border-style: none; }
+.day-chip.active { background: var(--chip-active); color: var(--accent); }
+.day-chip.active b { color: var(--accent); }
+.day-chip.active .dot { background: var(--accent); }
+
+/* Resumo da semana: dois blocos cinza, como o card de horário */
+.week-card { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.week-stat { background: var(--field); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.week-stat .label { font-size: 12px; color: var(--muted); }
+.week-stat .big { font-size: 24px; font-weight: 700; }
+.week-stat .big small { font-size: 13px; color: var(--muted); font-weight: 500; }
+.partner-row { border-top: 0; padding-top: 2px; }
+
+/* Cartões coloridos das tarefas */
+.task.tone { color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, var(--tone) 25%, transparent); border-radius: 18px; padding: 14px; }
+.tone-fixed { --tone: var(--tone-fixed); --tone2: var(--tone-fixed-2); }
+.tone-bonus { --tone: var(--tone-bonus); --tone2: var(--tone-bonus-2); }
+.task.tone { background: linear-gradient(120deg, var(--tone), var(--tone2)); }
+.task.tone .task-emoji { width: 44px; height: 44px; border-radius: 14px; background: #ffffff2b; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; }
+.task.tone .task-meta { color: #ffffffc4; }
+.task.tone .done-pill { color: #ffffffd9; }
+.task.tone .check { background: #ffffff26; border: 2px solid #ffffff70; color: #fff; }
+.task.tone .check.checked { background: #fff; border-color: #fff; color: var(--tone); }
+.task.tone.done { opacity: 1; background: color-mix(in srgb, var(--tone) 12%, var(--card)); color: var(--text); box-shadow: none; }
+.task.tone.done .task-emoji { background: color-mix(in srgb, var(--tone) 16%, transparent); }
+.task.tone.done .task-meta, .task.tone.done .done-pill { color: var(--muted); }
+.task.tone.done .check.checked { background: var(--tone); border-color: var(--tone); color: #fff; }
+:root[data-theme='dark'] .task.tone.done { background: color-mix(in srgb, var(--tone) 30%, var(--card)); }
+
+/* Etiquetas com bolinha (como as categorias do Figma) */
+.chip { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; padding: 3px 9px; }
+.chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip-retro::before { display: none; }
+.task.tone:not(.done) .chip { background: #ffffff2b; color: #fff; }
+
+/* Folhas (formulários) no estilo "Let's set the schedule easily" */
+.sheet { position: relative; overflow-x: hidden; background: var(--card); padding-top: 14px; gap: 10px; }
+.sheet::before, .sheet::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.sheet::before { width: 220px; height: 220px; right: -90px; top: -120px; border: 34px solid color-mix(in srgb, var(--tone-bonus) 30%, transparent); }
+.sheet::after { width: 140px; height: 140px; right: -40px; top: -80px; border: 26px solid color-mix(in srgb, var(--tone-fixed) 22%, transparent); }
+.sheet > * { position: relative; z-index: 1; }
+.sheet-title { font-size: 24px; font-weight: 700; text-align: left; line-height: 1.2; padding-right: 90px; margin: 8px 0 4px; }
+.field-label { font-size: 14px; font-weight: 600; margin-top: 6px; }
+.pick-row { display: flex; gap: 10px; }
+.pick { background: var(--field); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.pick.active { background: var(--btn-grad); color: var(--btn-grad-text); }
+.pick span { font-weight: 500; font-size: 14px; }
+.photo-tile { border: 0; background: var(--field); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 26px; }
+.photo-tile span { font-size: 13px; color: var(--muted); }
+
+/* Demais cartões mais "flat" */
+.card { border-radius: 20px; }
+.feed-item, .task:not(.tone) { border-radius: 18px; }
+.segmented, .owner-tabs, .theme-toggle { background: var(--field); border-radius: 16px; }
+.segmented button.active, .owner-tabs button.active { background: var(--card); box-shadow: var(--shadow); }
+.tabbar { background: color-mix(in srgb, var(--card) 94%, transparent); }
+.tab.active { background: var(--chip-active); color: var(--accent); }
+
+/* Login com os arcos decorativos */
+.login { position: relative; overflow: hidden; }
+.login::before, .login::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.login::before { width: 320px; height: 320px; right: -150px; top: -150px; border: 48px solid color-mix(in srgb, var(--tone-bonus) 28%, transparent); }
+.login::after { width: 200px; height: 200px; right: -70px; top: -90px; border: 34px solid color-mix(in srgb, var(--tone-fixed) 20%, transparent); }
+.login h1 { font-size: 30px; font-weight: 700; }
+.login > * { position: relative; z-index: 1; }
+.week-stat .progress { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.off-btn { font-size: 14px; }
