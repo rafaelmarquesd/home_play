@@ -104,23 +104,31 @@ export default function Today() {
           const isDaily = task.frequency === 'daily'
           const doneToday = dayCompletions.length > 0
           const full = !isDaily && weekCount >= planned
-          const disabled = (isDaily && (doneToday || isOff)) || full
+          // feita no dia escolhido (diária ou semanal) → aparece riscada, como as outras
+          const done = doneToday || full
+          const disabled = done || (isDaily && isOff)
           return (
-            <div key={task.id} className={`task tone tone-fixed ${(isDaily && doneToday) || full ? 'done' : ''}`}>
+            <div key={task.id} className={`task tone tone-fixed ${done ? 'done' : ''}`}>
               <span className="task-emoji">{task.emoji}</span>
               <div className="task-body">
                 <div className="task-title">{task.title}</div>
                 <div className="task-meta">
-                  {isDaily ? 'todo dia' : task.frequency === 'biweekly' ? 'quinzenal' : `${weekCount}/${planned} na semana`} · {fmt(Number(task.points))} pts
+                  {isDaily ? 'todo dia' : task.frequency === 'biweekly' ? 'quinzenal' : `${planned}x por semana`} · {fmt(Number(task.points))} pts
                 </div>
+                {!isDaily && planned > 1 && (
+                  <div className="week-count" aria-label={`${Math.min(weekCount, planned)} de ${planned} na semana`}>
+                    {Array.from({ length: planned }, (_, i) => <i key={i} className={i < weekCount ? 'on' : ''} />)}
+                    <span>{Math.min(weekCount, planned)}/{planned} na semana{full && !doneToday ? ' · completa ✓' : ''}</span>
+                  </div>
+                )}
                 {dayCompletions.map((c) => (
                   <button key={c.id} className="done-pill" onClick={() => setDetail(c)}>
                     {c.photo_url ? '📷 ' : ''}feito <StatusChip status={effectiveStatus(c, hours)} />
                   </button>
                 ))}
               </div>
-              <button className={`check ${(isDaily && doneToday) || full ? 'checked' : ''}`} disabled={disabled} onClick={() => setCheckin(task)} aria-label="Marcar como feito">
-                {(isDaily && doneToday) || full ? '✓' : isDaily ? '' : '+1'}
+              <button className={`check ${done ? 'checked' : ''}`} disabled={disabled} onClick={() => setCheckin(task)} aria-label="Marcar como feito">
+                {done ? '✓' : ''}
               </button>
             </div>
           )
