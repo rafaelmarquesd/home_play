@@ -14,7 +14,7 @@ Web app feito para celular (pode ser instalado na tela inicial).
   O parceiro vê que foi “marcado depois”.
 - ⭐ **Bônus** (ler, estudar, treinar): 1 ponto, 1 vez por dia. Valem na proporção da meta da casa:
   fez 80% da casa na semana → os bônus da semana valem 80%.
-- 🏆 Quem tiver mais ⭐ no mês ganha. Empate: dividem o prêmio. A semana conta para o mês em que termina.
+- 🏆 Quem tiver mais ⭐ no mês ganha. Empate: dividem o prêmio. Os bônus contam no mês do dia em que foram feitos (a semana que atravessa a virada é dividida entre os dois meses, com a % da casa daquela semana).
 - ✓ Cada registro pode ser **contestado** pelo parceiro em até 24h (com motivo). Sem resposta, confirma sozinho.
   Registro contestado não conta até ser aceito.
 - 📷 Foto de check-in opcional em qualquer tarefa.

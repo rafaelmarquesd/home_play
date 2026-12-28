@@ -1,5 +1,5 @@
 // Regras do jogo: tudo o que calcula pontos fica aqui.
-import { addDays, daysBetween, today, weekDays, weekStart, weeksOfMonth } from './dates'
+import { addDays, daysBetween, today, weekDays, weekStart } from './dates'
 import type { Completion, CompletionStatus, GameData, Task } from './types'
 
 /** Status efetivo: um registro pendente vira "confirmado" sozinho depois do prazo. */
@@ -59,6 +59,8 @@ export interface WeekScore {
   daysOff: string[]
   pendingReview: number
   contested: number
+  /** bônus brutos por dia (AAAA-MM-DD → ⭐), para cortar a semana na virada do mês */
+  bonusByDay: Record<string, number>
 }
 
 /** Pontuação de um jogador numa semana. */
@@ -93,12 +95,15 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
   }
 
   let bonusRaw = 0
+  const bonusByDay: Record<string, number> = {}
   for (const t of data.tasks) {
     if (t.kind !== 'bonus' || !t.active) continue
     const tc = valid.filter((c) => c.task_id === t.id)
     for (const d of days) {
       const n = tc.filter((c) => c.done_date === d).length
-      bonusRaw += Math.min(n, t.daily_limit) * Number(t.points)
+      const v = Math.min(n, t.daily_limit) * Number(t.points)
+      bonusRaw += v
+      bonusByDay[d] = (bonusByDay[d] ?? 0) + v
     }
   }
 
@@ -114,26 +119,63 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
     daysOff: offs,
     pendingReview: mine.filter((c) => effectiveStatus(c, hours) === 'pending').length,
     contested: mine.filter((c) => effectiveStatus(c, hours) === 'contested').length,
+    bonusByDay,
   }
+}
+
+export interface MonthWeek extends WeekScore {
+  /** primeiro e último dia desta semana que caem dentro do mês */
+  from: string
+  to: string
+  /** bônus desta semana que contam para o mês (só os dias do mês, já com a % da casa) */
+  monthBonus: number
 }
 
 export interface MonthScore {
   userId: string
   bonus: number
-  weeks: WeekScore[]
+  weeks: MonthWeek[]
   completeWeeks: number
+  /** true enquanto alguma semana que toca o mês ainda não fechou (a % da casa pode mudar) */
+  provisional: boolean
 }
 
+/** Pontuação do mês. O corte é por dia: os bônus contam no mês do dia em que foram feitos.
+ *  A meta da casa continua semanal (segunda a domingo) e a % da semana multiplica os bônus de cada dia dela. */
 export function scoreMonth(data: GameData, userId: string, month: string): MonthScore {
-  const weeks = weeksOfMonth(month)
-    .filter((m) => m <= today())
-    .map((m) => scoreWeek(data, userId, m))
+  const first = `${month}-01`
+  const last = addDays(`${shiftMonthStr(month, 1)}-01`, -1)
+  const t = today()
+  const weeks: MonthWeek[] = []
+  for (let mon = weekStart(first); mon <= last && mon <= t; mon = addDays(mon, 7)) {
+    const w = scoreWeek(data, userId, mon)
+    const from = mon < first ? first : mon
+    const sun = addDays(mon, 6)
+    const to = sun > last ? last : sun
+    let raw = 0
+    for (let d = from; d <= to; d = addDays(d, 1)) raw += w.bonusByDay[d] ?? 0
+    weeks.push({ ...w, from, to, monthBonus: Math.round(raw * w.pct * 10) / 10 })
+  }
+  const lastSunday = weeks.length ? addDays(weeks[weeks.length - 1].monday, 6) : last
   return {
     userId,
-    bonus: Math.round(weeks.reduce((s, w) => s + w.bonus, 0) * 10) / 10,
+    bonus: Math.round(weeks.reduce((s, w) => s + w.monthBonus, 0) * 10) / 10,
     weeks,
     completeWeeks: weeks.filter((w) => w.pct >= 1).length,
+    provisional: t <= lastSunday,
   }
+}
+
+function shiftMonthStr(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Dia em que o resultado do mês fica definitivo: a segunda depois do domingo da última semana que toca o mês. */
+export function monthFinalDate(month: string): string {
+  const last = addDays(`${shiftMonthStr(month, 1)}-01`, -1)
+  return addDays(weekStart(last), 7)
 }
 
 /** Tarefas fixas do jogador que valem num dia, com o que já foi feito. */
@@ -168,7 +210,8 @@ export function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',')
 }
 
+/** Mês do calendário da data ("AAAA-MM"). */
 export function monthOf(date: string): string {
-  return addDays(weekStart(date), 6).slice(0, 7)
+  return date.slice(0, 7)
 }
 
