@@ -13,19 +13,19 @@ export default function Scoreboard() {
   if (players.length < 2) return <div className="page"><h1 className="page-title">Placar</h1><Empty>Cadastre os dois jogadores no admin.</Empty></div>
 
   const scores = players.map((p) => ({ p, s: scoreMonth(data, p.id, month) }))
-  const sorted = [...scores].sort((a, b) => b.s.bonus - a.s.bonus)
-  const tie = sorted.length > 1 && sorted[0].s.bonus === sorted[1].s.bonus
+  const sorted = [...scores].sort((a, b) => b.s.total - a.s.total)
+  const tie = sorted.length > 1 && sorted[0].s.total === sorted[1].s.total
   const provisional = scores.some((x) => x.s.provisional)
   const finished = month < currentMonth && !provisional
   const finalDate = monthFinalDate(month)
-  const max = Math.max(1, ...scores.map((x) => x.s.bonus))
+  const max = Math.max(1, ...scores.map((x) => x.s.total))
   const weeks = scores[0].s.weeks
   const thisWeek = weekStart(today())
 
   const history = [1, 2, 3].map((n) => {
     const m = shiftMonth(currentMonth, -n)
     const ms = players.map((p) => ({ p, s: scoreMonth(data, p.id, m) }))
-    const r = ms.map(({ p, s }) => ({ p, b: s.bonus }))
+    const r = ms.map(({ p, s }) => ({ p, b: s.total }))
     r.sort((a, b) => b.b - a.b)
     return { m, r, partial: ms.some((x) => x.s.provisional) }
   }).filter((h) => h.r.some((x) => x.b > 0))
@@ -42,25 +42,26 @@ export default function Scoreboard() {
       <section className="card podium">
         {sorted.map(({ p, s }, i) => (
           <div key={p.id} className="podium-row">
-            <span className="podium-crown">{!tie && i === 0 && s.bonus > 0 ? '👑' : ''}</span>
+            <span className="podium-crown">{!tie && i === 0 && s.total > 0 ? '👑' : ''}</span>
             <Avatar p={p} size={44} />
             <div className="podium-body">
               <div className="podium-name">{p.display_name}</div>
-              <Progress value={s.bonus / max} color={p.color} />
+              <Progress value={s.total / max} color={p.color} />
+              <div className="small muted">🏠 {fmt(s.casa)} + ⭐ {fmt(s.bonus)}</div>
             </div>
-            <div className="podium-score">{fmt(s.bonus)} ⭐</div>
+            <div className="podium-score">{fmt(s.total)}<small> pts</small></div>
           </div>
         ))}
         <p className="center muted small">
           {tie
-            ? sorted[0].s.bonus > 0 ? '🤝 Empate! Se terminar assim, vocês dividem o prêmio.' : 'O mês está só começando.'
+            ? sorted[0].s.total > 0 ? '🤝 Empate! Se terminar assim, vocês dividem o prêmio.' : 'O mês está só começando.'
             : finished
               ? `🏆 ${sorted[0].p.display_name} ganhou ${monthLabel(month)} e usa o cartão!`
-              : `${sorted[0].p.display_name} está na frente por ${fmt(Math.round((sorted[0].s.bonus - sorted[1].s.bonus) * 10) / 10)} ⭐`}
+              : `${sorted[0].p.display_name} está na frente por ${fmt(Math.round((sorted[0].s.total - sorted[1].s.total) * 10) / 10)} pts`}
         </p>
         {month < currentMonth && provisional && (
           <p className="center small month-partial">
-            ⏳ Resultado parcial: os bônus de {monthLabel(month)} já fecharam, mas a % da casa da última semana só fecha no domingo. Vencedor definido em {shortDate(finalDate)}.
+            ⏳ Resultado parcial: os dias de {monthLabel(month)} já acabaram, mas a % da casa da última semana (que corrige os bônus) só fecha no domingo. Vencedor definido em {shortDate(finalDate)}.
           </p>
         )}
       </section>
@@ -71,9 +72,9 @@ export default function Scoreboard() {
           {weeks.map((wk, wi) => (
             <div key={wk.monday} className="week-block">
               <div className="week-label">
-                {shortDate(wk.monday)} – {shortDate(addDays(wk.monday, 6))} {wk.monday === thisWeek && <span className="chip chip-pending">em andamento</span>}
+                <span className="nowrap-date">{shortDate(wk.monday)} – {shortDate(addDays(wk.monday, 6))}</span> {wk.monday === thisWeek && <span className="chip chip-pending">em andamento</span>}
                 {(wk.from !== wk.monday || wk.to !== addDays(wk.monday, 6)) && (
-                  <div className="small muted">⭐ deste mês: só de {shortDate(wk.from)} a {shortDate(wk.to)}</div>
+                  <div className="small muted split-note">conta para este mês: só de {shortDate(wk.from)} a {shortDate(wk.to)}</div>
                 )}
               </div>
               {scores.map(({ p, s }) => {
@@ -82,8 +83,9 @@ export default function Scoreboard() {
                   <div key={p.id} className="week-line">
                     <span>{p.emoji}</span>
                     <Progress value={w.pct} color={p.color} height={8} />
-                    <span className="small nowrap">🏠 {Math.floor(w.casa)}/{goal}</span>
+                    <span className="small nowrap">🏠 {fmt(w.monthCasa)}</span>
                     <span className="small nowrap">⭐ {fmt(w.monthBonus)}</span>
+                    <b className="small nowrap">= {fmt(w.monthTotal)}</b>
                   </div>
                 )
               })}
@@ -102,7 +104,7 @@ export default function Scoreboard() {
               <div key={m} className="card history-row">
                 <span className="cap">{monthLabel(m)}{partial && <span className="small muted"> · parcial</span>}</span>
                 <span>
-                  {r[0].b === r[1]?.b ? '🤝 empate' : <>👑 {r[0].p.emoji} {r[0].p.display_name}</>} · {r.map((x) => `${fmt(x.b)}`).join(' × ')} ⭐
+                  {r[0].b === r[1]?.b ? '🤝 empate' : <>👑 {r[0].p.emoji} {r[0].p.display_name}</>} · {r.map((x) => `${fmt(x.b)}`).join(' × ')} pts
                 </span>
               </div>
             ))}
@@ -114,11 +116,11 @@ export default function Scoreboard() {
         <h3>Como funciona</h3>
         <ul>
           <li>🏠 Cada um tem suas tarefas fixas, que somam <b>{goal} pontos</b> por semana (segunda a domingo).</li>
-          <li>⭐ Os bônus valem na proporção da meta da casa: fez 80% da casa, os bônus da semana valem 80%.</li>
-          <li>🏆 Quem tiver mais ⭐ no mês ganha o cartão. Empate: dividem.</li>
+          <li>⭐ Cada bônus vale 1 ponto, mas na proporção da casa: fez 50% da casa na semana, os bônus da semana valem metade.</li>
+          <li>🏆 Pontuação = pontos da casa + bônus. Quem somar mais no mês ganha o cartão. Empate: dividem.</li>
           <li>✓ O parceiro pode contestar um registro em até {data.settings.auto_confirm_hours}h; depois disso confirma sozinho.</li>
           <li>😴 Cada um tem {data.settings.days_off_per_month} folgas por mês.</li>
-          <li>📅 O mês fecha no último dia do mês: cada bônus conta no mês do dia em que foi feito. Se a semana atravessar a virada, os dias de cada mês vão para o seu mês (com a % da casa daquela semana).</li>
+          <li>📅 O mês fecha no último dia do mês: cada ponto conta no mês do dia em que foi feito. Se a semana atravessar a virada, os dias de cada mês vão para o seu mês (com a % da casa daquela semana).</li>
         </ul>
       </section>
     </div>

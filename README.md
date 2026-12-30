@@ -1,7 +1,7 @@
 # Home Play 🦡🐿️
 
 Jogo da casa para o Rafael e a Wendy: cada um tem suas tarefas fixas (meta de **100 pontos por semana**),
-tarefas bônus ⭐ que decidem quem ganha o mês, e o vencedor usa o cartão.
+tarefas bônus ⭐ que somam um extra, e quem fizer mais pontos no mês usa o cartão.
 
 Web app feito para celular (pode ser instalado na tela inicial).
 
@@ -14,7 +14,7 @@ Web app feito para celular (pode ser instalado na tela inicial).
   O parceiro vê que foi “marcado depois”.
 - ⭐ **Bônus** (ler, estudar, treinar): 1 ponto, 1 vez por dia. Valem na proporção da meta da casa:
   fez 80% da casa na semana → os bônus da semana valem 80%.
-- 🏆 Quem tiver mais ⭐ no mês ganha. Empate: dividem o prêmio. Os bônus contam no mês do dia em que foram feitos (a semana que atravessa a virada é dividida entre os dois meses, com a % da casa daquela semana).
+- 🏆 **Pontuação = pontos da casa + bônus.** Quem somar mais no mês ganha. Empate: dividem o prêmio. Cada ponto conta no mês do dia em que foi feito (a semana que atravessa a virada é dividida entre os dois meses; os bônus usam a % da casa da semana inteira).
 - ✓ Cada registro pode ser **contestado** pelo parceiro em até 24h (com motivo). Sem resposta, confirma sozinho.
   Registro contestado não conta até ser aceito.
 - 📷 Foto de check-in opcional em qualquer tarefa.
