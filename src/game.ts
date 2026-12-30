@@ -63,6 +63,8 @@ export interface WeekScore {
   bonusByDay: Record<string, number>
   /** pontos da casa ganhos em cada dia (já na escala da meta) */
   casaByDay: Record<string, number>
+  /** pontos da casa disponíveis em cada dia (diárias no dia; semanais divididas pelos 7 dias) */
+  availByDay: Record<string, number>
   /** pontuação da semana: casa + bônus */
   total: number
 }
@@ -82,6 +84,8 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
   let planned = 0
   let done = 0
   const doneByDay: Record<string, number> = {}
+  const planByDay: Record<string, number> = {}
+  const plan = (d: string, v: number) => { planByDay[d] = (planByDay[d] ?? 0) + v }
   const add = (d: string, v: number) => { done += v; doneByDay[d] = (doneByDay[d] ?? 0) + v }
   for (const t of data.tasks) {
     if (t.kind !== 'fixed' || t.owner_id !== userId || !t.active) continue
@@ -91,11 +95,13 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
       for (const d of days) {
         if (offSet.has(d)) continue
         planned += pts
+        plan(d, pts)
         if (tc.some((c) => c.done_date === d)) add(d, pts)
       }
     } else {
       const times = plannedTimes(t, monday)
       planned += times * pts
+      for (const d of days) plan(d, (times * pts) / 7)
       // as primeiras vezes da semana (até o previsto) valem, cada uma no dia em que foi feita
       ;[...tc].sort((a, b) => a.done_date.localeCompare(b.done_date)).slice(0, times).forEach((c) => add(c.done_date, pts))
     }
@@ -103,6 +109,8 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
   const scale = planned > 0 ? goal / planned : 0
   const casaByDay: Record<string, number> = {}
   for (const d of Object.keys(doneByDay)) casaByDay[d] = doneByDay[d] * scale
+  const availByDay: Record<string, number> = {}
+  for (const d of Object.keys(planByDay)) availByDay[d] = planByDay[d] * scale
 
   let bonusRaw = 0
   const bonusByDay: Record<string, number> = {}
@@ -133,6 +141,7 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
     contested: mine.filter((c) => effectiveStatus(c, hours) === 'contested').length,
     bonusByDay,
     casaByDay,
+    availByDay,
     total: Math.round((pct * goal + bonus) * 10) / 10,
   }
 }
@@ -145,6 +154,8 @@ export interface MonthWeek extends WeekScore {
   monthBonus: number
   /** pontos da casa desta semana feitos em dias do mês */
   monthCasa: number
+  /** pontos da casa possíveis nos dias desta semana que caem no mês (100 numa semana inteira) */
+  monthAvail: number
   monthTotal: number
 }
 
@@ -174,13 +185,15 @@ export function scoreMonth(data: GameData, userId: string, month: string): Month
     const to = sun > last ? last : sun
     let raw = 0
     let casa = 0
+    let avail = 0
     for (let d = from; d <= to; d = addDays(d, 1)) {
       raw += w.bonusByDay[d] ?? 0
       casa += w.casaByDay[d] ?? 0
+      avail += w.availByDay[d] ?? 0
     }
     const monthBonus = raw
     const monthCasa = Math.round(casa * 10) / 10
-    weeks.push({ ...w, from, to, monthBonus, monthCasa, monthTotal: Math.round((monthCasa + monthBonus) * 10) / 10 })
+    weeks.push({ ...w, from, to, monthBonus, monthCasa, monthAvail: Math.round(avail), monthTotal: Math.round((monthCasa + monthBonus) * 10) / 10 })
   }
   const casa = Math.round(weeks.reduce((s, w) => s + w.monthCasa, 0) * 10) / 10
   const bonus = Math.round(weeks.reduce((s, w) => s + w.monthBonus, 0) * 10) / 10

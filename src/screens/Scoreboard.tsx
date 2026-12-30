@@ -67,7 +67,7 @@ export default function Scoreboard() {
               <div className="week-label">
                 <span className="nowrap-date">{shortDate(wk.monday)} – {shortDate(addDays(wk.monday, 6))}</span> {wk.monday === thisWeek && <span className="chip chip-pending">em andamento</span>}
                 {(wk.from !== wk.monday || wk.to !== addDays(wk.monday, 6)) && (
-                  <div className="small muted split-note">conta para este mês: só de {shortDate(wk.from)} a {shortDate(wk.to)}</div>
+                  <div className="small muted split-note">conta para este mês: só de {shortDate(wk.from)} a {shortDate(wk.to)} (casa proporcional a esses dias)</div>
                 )}
               </div>
               {scores.map(({ p, s }) => {
@@ -75,8 +75,8 @@ export default function Scoreboard() {
                 return (
                   <div key={p.id} className="week-line">
                     <span>{p.emoji}</span>
-                    <Progress value={w.pct} color={p.color} height={8} />
-                    <span className="small nowrap">🏠 {fmt(w.monthCasa)}</span>
+                    <Progress value={w.monthAvail > 0 ? w.monthCasa / w.monthAvail : 0} color={p.color} height={8} />
+                    <span className="small nowrap">🏠 {fmt(w.monthCasa)}<span className="muted">/{w.monthAvail}</span></span>
                     <span className="small nowrap">⭐ {fmt(w.monthBonus)}</span>
                     <b className="small nowrap">= {fmt(w.monthTotal)}</b>
                   </div>
@@ -113,7 +113,7 @@ export default function Scoreboard() {
           <li>🏆 Pontuação = pontos da casa + bônus. Quem somar mais no mês ganha o cartão. Empate: dividem.</li>
           <li>✓ O parceiro pode contestar um registro em até {data.settings.auto_confirm_hours}h; depois disso confirma sozinho.</li>
           <li>😴 Cada um tem {data.settings.days_off_per_month} folgas por mês.</li>
-          <li>📅 O mês fecha no último dia do mês: cada ponto conta no mês do dia em que foi feito.</li>
+          <li>📅 O mês fecha no último dia do mês e o novo começa zerado. Se virar no meio da semana, cada mês fica com a parte proporcional da casa: os pontos dos dias dele (as tarefas semanais contam no dia em que foram feitas).</li>
         </ul>
       </section>
     </div>

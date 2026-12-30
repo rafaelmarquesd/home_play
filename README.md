@@ -13,7 +13,8 @@ Web app feito para celular (pode ser instalado na tela inicial).
   dá para marcar retroativamente até o fim da semana (na segunda ainda dá para marcar a semana anterior).
   O parceiro vê que foi “marcado depois”.
 - ⭐ **Bônus** (ler, estudar, treinar): 1 ponto cada, 1 vez por dia. Somam cheios, sem porcentagem.
-- 🏆 **Pontuação = pontos da casa + bônus.** Quem somar mais no mês ganha. Empate: dividem o prêmio. Cada ponto conta no mês do dia em que foi feito (a semana que atravessa a virada é dividida entre os dois meses).
+- 🏆 **Pontuação = pontos da casa + bônus.** Quem somar mais no mês ganha. Empate: dividem o prêmio.
+- 📅 Na virada do mês a pontuação zera. Se virar no meio da semana, cada mês fica com a parte proporcional da casa: os pontos dos dias dele (ex.: 4 dias no mês novo → até ~57 dos 100). Tarefas semanais contam no dia em que foram feitas.
 - ✓ Cada registro pode ser **contestado** pelo parceiro em até 24h (com motivo). Sem resposta, confirma sozinho.
   Registro contestado não conta até ser aceito.
 - 📷 Foto de check-in opcional em qualquer tarefa.
