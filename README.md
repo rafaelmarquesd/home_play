@@ -12,9 +12,8 @@ Web app feito para celular (pode ser instalado na tela inicial).
 - 📅 A semana vai de segunda a domingo. Tarefas diárias precisam ser feitas no dia; se esquecer de **marcar**,
   dá para marcar retroativamente até o fim da semana (na segunda ainda dá para marcar a semana anterior).
   O parceiro vê que foi “marcado depois”.
-- ⭐ **Bônus** (ler, estudar, treinar): 1 ponto, 1 vez por dia. Valem na proporção da meta da casa:
-  fez 80% da casa na semana → os bônus da semana valem 80%.
-- 🏆 **Pontuação = pontos da casa + bônus.** Quem somar mais no mês ganha. Empate: dividem o prêmio. Cada ponto conta no mês do dia em que foi feito (a semana que atravessa a virada é dividida entre os dois meses; os bônus usam a % da casa da semana inteira).
+- ⭐ **Bônus** (ler, estudar, treinar): 1 ponto cada, 1 vez por dia. Somam cheios, sem porcentagem.
+- 🏆 **Pontuação = pontos da casa + bônus.** Quem somar mais no mês ganha. Empate: dividem o prêmio. Cada ponto conta no mês do dia em que foi feito (a semana que atravessa a virada é dividida entre os dois meses).
 - ✓ Cada registro pode ser **contestado** pelo parceiro em até 24h (com motivo). Sem resposta, confirma sozinho.
   Registro contestado não conta até ser aceito.
 - 📷 Foto de check-in opcional em qualquer tarefa.

@@ -55,7 +55,7 @@ export interface WeekScore {
   pct: number          // 0..1, progresso da meta da casa
   casa: number         // pontos de casa na escala da meta (ex.: 0..100)
   bonusRaw: number
-  bonus: number        // bônus já descontado pela proporção da meta
+  bonus: number        // bônus feitos na semana (1 ponto cada)
   daysOff: string[]
   pendingReview: number
   contested: number
@@ -63,7 +63,7 @@ export interface WeekScore {
   bonusByDay: Record<string, number>
   /** pontos da casa ganhos em cada dia (já na escala da meta) */
   casaByDay: Record<string, number>
-  /** pontuação da semana: casa + bônus (já com a % da casa) */
+  /** pontuação da semana: casa + bônus */
   total: number
 }
 
@@ -118,7 +118,8 @@ export function scoreWeek(data: GameData, userId: string, monday: string): WeekS
   }
 
   const pct = planned > 0 ? Math.min(1, done / planned) : 1
-  const bonus = Math.round(bonusRaw * pct * 10) / 10
+  // bônus somam cheios: 1 bônus = 1 ponto, sem porcentagem
+  const bonus = bonusRaw
   return {
     monday,
     plannedPts: planned,
@@ -140,7 +141,7 @@ export interface MonthWeek extends WeekScore {
   /** primeiro e último dia desta semana que caem dentro do mês */
   from: string
   to: string
-  /** bônus desta semana que contam para o mês (só os dias do mês, já com a % da casa) */
+  /** bônus desta semana que contam para o mês (só os dias do mês) */
   monthBonus: number
   /** pontos da casa desta semana feitos em dias do mês */
   monthCasa: number
@@ -155,12 +156,12 @@ export interface MonthScore {
   bonus: number
   weeks: MonthWeek[]
   completeWeeks: number
-  /** true enquanto alguma semana que toca o mês ainda não fechou (a % da casa pode mudar) */
+  /** true enquanto o mês ainda não acabou */
   provisional: boolean
 }
 
 /** Pontuação do mês = pontos da casa + bônus. O corte é por dia: cada ponto conta no mês do dia em que foi feito.
- *  A meta da casa continua semanal (segunda a domingo) e a % da semana multiplica os bônus de cada dia dela. */
+ *  Os bônus somam 1 ponto cada, sem porcentagem. */
 export function scoreMonth(data: GameData, userId: string, month: string): MonthScore {
   const first = `${month}-01`
   const last = addDays(`${shiftMonthStr(month, 1)}-01`, -1)
@@ -177,13 +178,12 @@ export function scoreMonth(data: GameData, userId: string, month: string): Month
       raw += w.bonusByDay[d] ?? 0
       casa += w.casaByDay[d] ?? 0
     }
-    const monthBonus = Math.round(raw * w.pct * 10) / 10
+    const monthBonus = raw
     const monthCasa = Math.round(casa * 10) / 10
     weeks.push({ ...w, from, to, monthBonus, monthCasa, monthTotal: Math.round((monthCasa + monthBonus) * 10) / 10 })
   }
   const casa = Math.round(weeks.reduce((s, w) => s + w.monthCasa, 0) * 10) / 10
   const bonus = Math.round(weeks.reduce((s, w) => s + w.monthBonus, 0) * 10) / 10
-  const lastSunday = weeks.length ? addDays(weeks[weeks.length - 1].monday, 6) : last
   return {
     userId,
     total: Math.round((casa + bonus) * 10) / 10,
@@ -191,7 +191,7 @@ export function scoreMonth(data: GameData, userId: string, month: string): Month
     bonus,
     weeks,
     completeWeeks: weeks.filter((w) => w.pct >= 1).length,
-    provisional: t <= lastSunday,
+    provisional: t <= last,
   }
 }
 
@@ -201,11 +201,6 @@ function shiftMonthStr(month: string, n: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-/** Dia em que o resultado do mês fica definitivo: a segunda depois do domingo da última semana que toca o mês. */
-export function monthFinalDate(month: string): string {
-  const last = addDays(`${shiftMonthStr(month, 1)}-01`, -1)
-  return addDays(weekStart(last), 7)
-}
 
 /** Tarefas fixas do jogador que valem num dia, com o que já foi feito. */
 export function tasksForDay(data: GameData, userId: string, date: string) {

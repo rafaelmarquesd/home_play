@@ -92,7 +92,7 @@ export default function Today() {
         </div>
         <div className="week-stat">
           <span className="label">⭐ Bônus</span>
-          <b className="big">{fmt(my.bonus)}{my.pct < 1 && my.bonusRaw > 0 ? <small> de {fmt(my.bonusRaw)}</small> : null}</b>
+          <b className="big">{fmt(my.bonus)}</b>
           {partner && their && (
             <div className="partner-row">
               <Avatar p={partner} size={22} />
@@ -106,7 +106,6 @@ export default function Today() {
         🏆 Sua semana: <b>{fmt(my.total)} pts</b>
         {their && partner && <> · {partner.emoji} {fmt(their.total)} pts</>}
       </p>
-      {my.pct < 1 && my.bonusRaw > 0 && <p className="hint">Seus bônus valem {Math.floor(my.pct * 100)}% porque a casa da semana está em {Math.floor(my.pct * 100)}%. Eles sobem junto conforme você faz as tarefas da casa.</p>}
       {date !== today() && <p className="hint center">Marcando para {dayLabel(date).toLowerCase()} ({shortDate(date)}) — fica registrado como retroativo.</p>}
 
       {isOff && (
